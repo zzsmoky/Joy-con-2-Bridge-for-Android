@@ -87,6 +87,10 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
     private static final long RESUME_SCAN_AFTER_CONNECT_MS = 700L;
     private static final long STATUS_TICK_MS = 900L;
     private static final long FAST_SCAN_BURST_MS = 20_000L;
+    private static final long PEER_FAST_SCAN_EXTEND_MS = 12_000L;
+    private static final long PEER_WAKE_BEACON_COOLDOWN_MS = 10_000L;
+    private static final long WAKE_FALLBACK_PROBE_DELAY_MS = 4_200L;
+    private static final long SCAN_REFRESH_INTERVAL_MS = 25 * 60_000L;
     private static final long SCREEN_OFF_WAKE_GRACE_MS = 1_500L;
     private static final long WAKE_BEACON_DURATION_MS = 1_600L;
     private static final long WAKE_BEACON_GAP_MS = 200L;
@@ -137,6 +141,9 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
     private boolean rightConfirmed;
     private boolean scanning;
     private int activeScanMode = -1;
+    private long fastScanUntilMs;
+    private long scanStartedMs;
+    private long lastPeerWakeBeaconMs;
     private BluetoothLeScanner activeScanner;
     private BluetoothLeAdvertiser activeAdvertiser;
     private boolean wakeAdvertising;
@@ -165,6 +172,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 return;
             }
             checkDeepSleepElapsed();
+            refreshLongRunningScanIfNeeded();
             emitStatus();
             controlHandler.postDelayed(this, STATUS_TICK_MS);
         }
@@ -332,7 +340,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                     triggerWakeControllerBeacons("rescan");
                 }
                 controlHandler.removeCallbacks(bondedFallbackTask);
-                controlHandler.postDelayed(bondedFallbackTask, 2_000L);
+                controlHandler.postDelayed(bondedFallbackTask, WAKE_FALLBACK_PROBE_DELAY_MS);
             }
             emitStatus();
         });
@@ -444,6 +452,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 }
             }
             if (bothReady()) {
+                fastScanUntilMs = 0L;
                 stopScan();
                 stopWakeBeaconAdvertising();
                 if (!screenInteractive) {
@@ -458,6 +467,14 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                     session.enterLowPowerSleep("screen-off-single");
                 } else {
                     scheduleSingleLinkTuning(session, "single-ready");
+                    long now = SystemClock.elapsedRealtime();
+                    fastScanUntilMs = Math.max(fastScanUntilMs, now + PEER_FAST_SCAN_EXTEND_MS);
+                    if (wakeControllerBeacon
+                            && !wakeAdvertising
+                            && (now - lastPeerWakeBeaconMs) >= PEER_WAKE_BEACON_COOLDOWN_MS) {
+                        lastPeerWakeBeaconMs = now;
+                        triggerWakeControllerBeacons("peer-ready");
+                    }
                 }
                 controlHandler.removeCallbacks(resumeScanTask);
                 controlHandler.postDelayed(resumeScanTask, 200L);
@@ -787,6 +804,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
 
     private void onScreenTurnedOff() {
         screenOffElapsedMs = SystemClock.elapsedRealtime();
+        fastScanUntilMs = 0L;
         cancelLinkTuning();
         stopWakeBeaconAdvertising();
         controlHandler.removeCallbacks(bondedFallbackTask);
@@ -846,7 +864,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 triggerWakeControllerBeacons("screen-on");
             }
             controlHandler.removeCallbacks(bondedFallbackTask);
-            controlHandler.postDelayed(bondedFallbackTask, 2_000L);
+            controlHandler.postDelayed(bondedFallbackTask, WAKE_FALLBACK_PROBE_DELAY_MS);
         }
         emitStatus();
     }
@@ -1101,15 +1119,30 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         return filters;
     }
 
-    private void startScanForCurrentPowerState(boolean fastBurst) {
-        int desiredMode;
-        if (!screenInteractive) {
-            desiredMode = ScanSettings.SCAN_MODE_LOW_POWER;
-        } else if (fastBurst) {
-            desiredMode = ScanSettings.SCAN_MODE_LOW_LATENCY;
-        } else {
-            desiredMode = ScanSettings.SCAN_MODE_BALANCED;
+    private void refreshLongRunningScanIfNeeded() {
+        if (!scanning || bothReady() || scanStartedMs <= 0L) {
+            return;
         }
+        if ((SystemClock.elapsedRealtime() - scanStartedMs) >= SCAN_REFRESH_INTERVAL_MS) {
+            Log.i(TAG, "Refreshing BLE scan before Android 30-min scan timeout");
+            stopScan();
+            startScanForCurrentPowerState(false);
+        }
+    }
+
+    private void startScanForCurrentPowerState(boolean fastBurst) {
+        if (!screenInteractive) {
+            fastScanUntilMs = 0L;
+            restartScanWithMode(ScanSettings.SCAN_MODE_LOW_POWER);
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (fastBurst) {
+            fastScanUntilMs = Math.max(fastScanUntilMs, now + FAST_SCAN_BURST_MS);
+        }
+        int desiredMode = now < fastScanUntilMs
+                ? ScanSettings.SCAN_MODE_LOW_LATENCY
+                : ScanSettings.SCAN_MODE_BALANCED;
         restartScanWithMode(desiredMode);
     }
 
@@ -1119,8 +1152,9 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         }
         if (scanning && activeScanMode == scanMode) {
             if (scanMode == ScanSettings.SCAN_MODE_LOW_LATENCY) {
+                long remaining = Math.max(500L, fastScanUntilMs - SystemClock.elapsedRealtime());
                 controlHandler.removeCallbacks(downgradeFastScanTask);
-                controlHandler.postDelayed(downgradeFastScanTask, FAST_SCAN_BURST_MS);
+                controlHandler.postDelayed(downgradeFastScanTask, Math.min(FAST_SCAN_BURST_MS, remaining));
             }
             return;
         }
@@ -1144,10 +1178,12 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
             scanner.startScan(filters, settings, scanCallback);
             activeScanner = scanner;
             activeScanMode = scanMode;
+            scanStartedMs = SystemClock.elapsedRealtime();
             scanning = true;
             if (scanMode == ScanSettings.SCAN_MODE_LOW_LATENCY) {
+                long remaining = Math.max(500L, fastScanUntilMs - scanStartedMs);
                 controlHandler.removeCallbacks(downgradeFastScanTask);
-                controlHandler.postDelayed(downgradeFastScanTask, FAST_SCAN_BURST_MS);
+                controlHandler.postDelayed(downgradeFastScanTask, Math.min(FAST_SCAN_BURST_MS, remaining));
             }
             Log.i(TAG, "Started hardware-filtered BLE scan mode=" + scanMode
                     + " filters=" + filters.size());
@@ -1164,6 +1200,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         }
         scanning = false;
         activeScanMode = -1;
+        scanStartedMs = 0L;
         BluetoothLeScanner scanner = activeScanner;
         activeScanner = null;
         if (scanner != null) {
