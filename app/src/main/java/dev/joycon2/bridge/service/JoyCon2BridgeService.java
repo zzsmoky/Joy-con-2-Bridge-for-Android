@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -33,6 +34,7 @@ import dev.joycon2.bridge.model.BridgeState;
 import dev.joycon2.bridge.uinput.ShizukuUinputClient;
 import dev.joycon2.bridge.uinput.ShizukuUinputService;
 import dev.joycon2.bridge.ui.MainActivity;
+import dev.joycon2.bridge.util.AppLocaleHelper;
 
 /**
  * Foreground service keeping the Joy-Con 2 BLE bridge alive with a persistent 3-action
@@ -82,13 +84,13 @@ public final class JoyCon2BridgeService extends Service
     private BridgeMode mode = BridgeMode.COMBINED;
     private boolean leftConnected;
     private boolean rightConnected;
-    private String leftStatus = "Disconnected";
-    private String rightStatus = "Disconnected";
+    private String leftStatus = "";
+    private String rightStatus = "";
     private boolean bleScanning;
     private long virtualReports;
     private int shizukuUid = -1;
     private boolean classicGrabbed;
-    private String detail = "Connecting to Shizuku…";
+    private String detail = "";
     private boolean swapAB;
     private boolean swapXY;
     private boolean dualLeftSwapAB;
@@ -141,10 +143,13 @@ public final class JoyCon2BridgeService extends Service
         dualLeftSwapXY = prefs.getBoolean(KEY_DUAL_L_XY, false);
         dualRightSwapAB = prefs.getBoolean(KEY_DUAL_R_AB, false);
         dualRightSwapXY = prefs.getBoolean(KEY_DUAL_R_XY, false);
+        leftStatus = AppLocaleHelper.getString(this, R.string.metrics_disconnected);
+        rightStatus = AppLocaleHelper.getString(this, R.string.metrics_disconnected);
+        detail = AppLocaleHelper.getString(this, R.string.shizuku_detail_connecting);
         stickDeadzonePercent = Math.max(0, Math.min(20,
                 prefs.getInt(KEY_STICK_DEADZONE, DEFAULT_STICK_DEADZONE_PCT)));
-        screenOffDeepSleepMinutes = Math.max(0, Math.min(60,
-                prefs.getInt(KEY_DEEP_SLEEP_MIN, DEFAULT_DEEP_SLEEP_MIN)));
+        screenOffDeepSleepMinutes = sanitizeDeepSleepMinutes(
+                prefs.getInt(KEY_DEEP_SLEEP_MIN, DEFAULT_DEEP_SLEEP_MIN));
         wakeScreenOnController = prefs.getBoolean(KEY_WAKE_SCREEN, true);
         wakeControllerBeacon = prefs.getBoolean(KEY_WAKE_BEACON, true);
 
@@ -171,7 +176,7 @@ public final class JoyCon2BridgeService extends Service
 
     private void ensureControllersStarted() {
         if (uinputClient == null) {
-            uinputClient = new ShizukuUinputClient(this);
+            uinputClient = new ShizukuUinputClient(this, this);
             uinputClient.start(mode);
         }
         if (bleController == null) {
@@ -212,6 +217,21 @@ public final class JoyCon2BridgeService extends Service
             setMode(BridgeMode.DUAL);
         }
         return START_STICKY;
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        refreshLocalizedState();
+    }
+
+    public void refreshLocalizedState() {
+        createNotificationChannel();
+        if (bleController != null) {
+            bleController.refreshStatusNow();
+        }
+        updateNotification(true);
+        scheduleEmit();
     }
 
     @Override
@@ -331,7 +351,7 @@ public final class JoyCon2BridgeService extends Service
             boolean wakeScreen,
             boolean wakeBeacon
     ) {
-        int clamped = Math.max(0, Math.min(60, deepSleepMinutes));
+        int clamped = sanitizeDeepSleepMinutes(deepSleepMinutes);
         if (this.screenOffDeepSleepMinutes == clamped
                 && this.wakeScreenOnController == wakeScreen
                 && this.wakeControllerBeacon == wakeBeacon) {
@@ -566,6 +586,10 @@ public final class JoyCon2BridgeService extends Service
         }
     }
 
+    private static int sanitizeDeepSleepMinutes(int value) {
+        return value < 0 ? JoyCon2BleController.DEEP_SLEEP_IMMEDIATE : Math.min(60, value);
+    }
+
     private void createNotificationChannel() {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager == null) {
@@ -573,10 +597,10 @@ public final class JoyCon2BridgeService extends Service
         }
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                getString(R.string.app_name),
+                AppLocaleHelper.getString(this, R.string.app_name),
                 NotificationManager.IMPORTANCE_DEFAULT
         );
-        channel.setDescription(getString(R.string.notification_channel_desc));
+        channel.setDescription(AppLocaleHelper.getString(this, R.string.notification_channel_desc));
         channel.setSound(null, null);
         channel.enableVibration(false);
         channel.enableLights(false);
@@ -595,13 +619,18 @@ public final class JoyCon2BridgeService extends Service
         );
 
         int count = (leftConnected ? 1 : 0) + (rightConnected ? 1 : 0);
-        String stateSummary = stageShortLabel(stage) + " · " + count + "/2 connected";
+        String stateSummary = AppLocaleHelper.getString(
+                this,
+                R.string.notif_status_format,
+                stageShortLabel(stage),
+                count
+        );
         RemoteViews compact = buildNotificationViews(R.layout.notification_compact, stateSummary);
         RemoteViews expanded = buildNotificationViews(R.layout.notification_expanded, stateSummary);
 
         return new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(R.string.app_name) + " · " + modeLabel(mode))
+                .setContentTitle(AppLocaleHelper.getString(this, R.string.app_name) + " · " + modeLabel(mode))
                 .setContentText(stateSummary)
                 .setContentIntent(contentIntent)
                 .setCustomContentView(compact)
@@ -620,9 +649,9 @@ public final class JoyCon2BridgeService extends Service
         views.setTextViewText(R.id.notif_status, stateSummary);
 
         boolean combined = mode == BridgeMode.COMBINED;
-        views.setTextViewText(R.id.notif_btn_combined, getString(R.string.notif_action_combined));
-        views.setTextViewText(R.id.notif_btn_dual, getString(R.string.notif_action_dual));
-        views.setTextViewText(R.id.notif_btn_exit, getString(R.string.notif_action_exit));
+        views.setTextViewText(R.id.notif_btn_combined, AppLocaleHelper.getString(this, R.string.notif_action_combined));
+        views.setTextViewText(R.id.notif_btn_dual, AppLocaleHelper.getString(this, R.string.notif_action_dual));
+        views.setTextViewText(R.id.notif_btn_exit, AppLocaleHelper.getString(this, R.string.notif_action_exit));
         views.setInt(
                 R.id.notif_btn_combined,
                 "setBackgroundResource",
@@ -752,18 +781,22 @@ public final class JoyCon2BridgeService extends Service
     }
 
     private String modeLabel(BridgeMode currentMode) {
-        return currentMode == BridgeMode.DUAL
-                ? getString(R.string.mode_dual_title)
-                : getString(R.string.mode_combined_title);
+        return AppLocaleHelper.getString(
+                this,
+                currentMode == BridgeMode.DUAL
+                        ? R.string.mode_dual_title
+                        : R.string.mode_combined_title
+        );
     }
 
     private String stageShortLabel(BridgeStage currentStage) {
-        return switch (currentStage) {
-            case ACTIVE -> "BLE Active";
-            case SHIZUKU_STOPPED -> "Waiting for Shizuku";
-            case PERMISSION_REQUIRED -> "Shizuku Permission";
-            case ERROR -> "Error";
-            default -> "Initializing";
+        int resId = switch (currentStage) {
+            case ACTIVE -> R.string.stage_short_active;
+            case SHIZUKU_STOPPED -> R.string.stage_short_shizuku_stopped;
+            case PERMISSION_REQUIRED -> R.string.stage_short_permission;
+            case ERROR -> R.string.stage_short_error;
+            default -> R.string.stage_short_init;
         };
+        return AppLocaleHelper.getString(this, resId);
     }
 }

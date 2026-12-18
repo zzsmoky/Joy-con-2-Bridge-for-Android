@@ -726,14 +726,26 @@
                             app:singleSelection="true">
 
                             <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_sleep_now"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:minWidth="0dp"
+                                android:paddingHorizontal="2dp"
+                                android:text="@string/deep_sleep_now"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_sleep_3m"
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="0dp"
                                 android:layout_height="40dp"
                                 android:layout_weight="1"
                                 android:minWidth="0dp"
-                                android:paddingHorizontal="4dp"
-                                android:text="@string/deep_sleep_3m" />
+                                android:paddingHorizontal="2dp"
+                                android:text="@string/deep_sleep_3m"
+                                android:textSize="12sp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_sleep_5m"
@@ -742,8 +754,9 @@
                                 android:layout_height="40dp"
                                 android:layout_weight="1"
                                 android:minWidth="0dp"
-                                android:paddingHorizontal="4dp"
-                                android:text="@string/deep_sleep_5m" />
+                                android:paddingHorizontal="2dp"
+                                android:text="@string/deep_sleep_5m"
+                                android:textSize="12sp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_sleep_10m"
@@ -752,8 +765,9 @@
                                 android:layout_height="40dp"
                                 android:layout_weight="1"
                                 android:minWidth="0dp"
-                                android:paddingHorizontal="4dp"
-                                android:text="@string/deep_sleep_10m" />
+                                android:paddingHorizontal="2dp"
+                                android:text="@string/deep_sleep_10m"
+                                android:textSize="12sp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_sleep_never"
@@ -762,8 +776,9 @@
                                 android:layout_height="40dp"
                                 android:layout_weight="1"
                                 android:minWidth="0dp"
-                                android:paddingHorizontal="4dp"
-                                android:text="@string/deep_sleep_never" />
+                                android:paddingHorizontal="2dp"
+                                android:text="@string/deep_sleep_never"
+                                android:textSize="12sp" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
                         <View

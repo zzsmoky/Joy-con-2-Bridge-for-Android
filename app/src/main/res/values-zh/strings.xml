@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Joy-Con 2 转接桥</string>
+    <string name="nav_bridge">转接桥</string>
+    <string name="nav_tester">手柄测试</string>
+
+    <string name="action_rescan">重连扫描</string>
+    <string name="action_vibrate">测试震动</string>
+    <string name="action_exit">退出服务</string>
+    <string name="action_language">语言</string>
+    <string name="action_grant_ble">授予蓝牙权限</string>
+    <string name="action_switch">切换</string>
+    <string name="action_active">当前模式</string>
+
+    <string name="lang_dialog_title">界面语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh_cn">简体中文</string>
+
+    <string name="stage_active">BLE 转接运行中</string>
+    <string name="stage_connecting">正在连接 Shizuku…</string>
+    <string name="stage_shizuku_stopped">请先启动 Shizuku</string>
+    <string name="stage_permission">需要 Shizuku 授权</string>
+    <string name="stage_error">桥接异常</string>
+
+    <string name="stage_short_active">BLE 运行中</string>
+    <string name="stage_short_shizuku_stopped">等待 Shizuku</string>
+    <string name="stage_short_permission">需 Shizuku 授权</string>
+    <string name="stage_short_error">异常</string>
+    <string name="stage_short_init">初始化中</string>
+
+    <string name="shizuku_detail_connecting">正在连接 Shizuku…</string>
+    <string name="shizuku_detail_stopped">Shizuku 服务已停止</string>
+    <string name="shizuku_detail_start_first">请先通过无线调试或 ADB 启动 Shizuku</string>
+    <string name="shizuku_detail_v11_required">需要 Shizuku v11 或更高版本</string>
+    <string name="shizuku_detail_waiting_perm">等待 Shizuku 授权…</string>
+    <string name="shizuku_detail_denied">已拒绝 Shizuku 授权</string>
+    <string name="shizuku_detail_starting_backend">正在启动 /dev/uinput 虚拟手柄后端…</string>
+
+    <string name="side_left">左手柄 Joy-Con 2</string>
+    <string name="side_right">右手柄 Joy-Con 2</string>
+    <string name="state_disconnected">未连接</string>
+
+    <string name="metrics_disconnected">未连接</string>
+    <string name="metrics_scanning">扫描中…</string>
+    <string name="metrics_connecting">正在连接 %1$s…</string>
+    <string name="metrics_sleep">[S2·浅休眠] %1$.0f Hz · %2$.0f ms</string>
+    <string name="metrics_idle">[S2·%1$s] 已连接 %2$s · 待机 (%3$d 包)</string>
+    <string name="metrics_active">[S2·%1$s] %2$.0f Hz · %3$.1f ms (峰值 %4$.1f ms)</string>
+    <string name="tester_live_metrics_format">左: %1$s  |  右: %2$s</string>
+
+    <string name="section_mode">虚拟手柄模式</string>
+    <string name="mode_combined_title">组合手柄</string>
+    <string name="mode_combined_subtitle">合并为一个完整双摇杆虚拟手柄</string>
+    <string name="mode_combined_desc">将左右 Switch 2 BLE 输入流合并为一个标准双摇杆手柄，并支持 BLE 震动回传。</string>
+    <string name="mode_dual_title">双横握模式</string>
+    <string name="mode_dual_subtitle">拆分为两个独立横握虚拟手柄</string>
+    <string name="mode_dual_desc">将左右手柄分别映射为两个独立横握手柄，自动旋转摇杆方向并将 SL/SR 映射为肩键。</string>
+
+    <string name="combined_swaps_title">组合模式按键互换</string>
+    <string name="dual_swaps_title">双横握模式按键互换</string>
+    <string name="swap_ab">互换 A / B</string>
+    <string name="swap_xy">互换 X / Y</string>
+    <string name="dual_left_swap_ab">左手柄 · 互换 A / B</string>
+    <string name="dual_left_swap_xy">左手柄 · 互换 X / Y</string>
+    <string name="dual_right_swap_ab">右手柄 · 互换 A / B</string>
+    <string name="dual_right_swap_xy">右手柄 · 互换 X / Y</string>
+
+    <string name="section_latency">低延迟与无线调优</string>
+    <string name="deadzone_title">摇杆死区</string>
+    <string name="deadzone_desc" formatted="false">霍尔摇杆推荐 0% 避免与游戏内死区叠加产生拖滞；若静置中心轻微偏移可设为 1%–2%。</string>
+    <string name="deadzone_0" formatted="false">0%</string>
+    <string name="deadzone_1" formatted="false">1%</string>
+    <string name="deadzone_2" formatted="false">2%</string>
+    <string name="deadzone_4" formatted="false">4%</string>
+    <string name="deadzone_6" formatted="false">6%</string>
+    <string name="deadzone_badge_zero" formatted="false">0% · 零死区直出</string>
+    <string name="deadzone_badge_format">%1$d%%</string>
+
+    <string name="env_battery_ok">电池优化：已加入白名单（后台不限频）</string>
+    <string name="env_battery_warn">电池优化：受限（后台游戏时可能偶发抖动）</string>
+    <string name="env_battery_action">去豁免</string>
+    <string name="env_ble_scan_ok">后台蓝牙扫描：已关闭（2.4 GHz 信道更干净）</string>
+    <string name="env_ble_scan_warn">后台蓝牙扫描：已开启（建议关闭以减少 BLE 抖动）</string>
+    <string name="env_ble_scan_unknown">后台蓝牙扫描：请前往定位设置检查</string>
+    <string name="env_ble_scan_action">去关闭</string>
+    <string name="env_wifi_tip">建议使用 5 GHz / 6 GHz Wi-Fi 并断开闲置蓝牙耳机，避免 2.4 GHz 共存抢占导致延迟抖动。</string>
+    <string name="action_open_wifi">Wi-Fi 设置</string>
+    <string name="action_open_bluetooth">蓝牙设备</string>
+
+    <string name="section_sleep_wake">休眠与 BLE 唤醒策略</string>
+    <string name="deep_sleep_title">息屏深度休眠</string>
+    <string name="deep_sleep_desc">可选择息屏后立刻断开让手柄直接休眠，或先切入 LOW_POWER 浅休眠（亮屏秒恢复 67 Hz）超时后再自动断开。</string>
+    <string name="deep_sleep_now">立刻</string>
+    <string name="deep_sleep_3m">3分</string>
+    <string name="deep_sleep_5m">5分</string>
+    <string name="deep_sleep_10m">10分</string>
+    <string name="deep_sleep_never">永不</string>
+    <string name="deep_sleep_badge_now">息屏后立刻断开</string>
+    <string name="deep_sleep_badge_min">息屏 %1$d 分钟后断开</string>
+    <string name="deep_sleep_badge_never">仅浅休眠不断开</string>
+    <string name="switch_wake_screen">手柄按键或唤醒广播自动点亮屏幕</string>
+    <string name="switch_wake_beacon">亮屏 / 重连时发送 Switch 2 寻柄唤醒广播</string>
+    <string name="action_wake_beacon_now">立即发送寻柄唤醒广播</string>
+    <string name="toast_wake_beacon_sent">已向离线手柄发送 Switch 2 唤醒广播</string>
+    <string name="toast_advertise_permission_needed">请先授予蓝牙广播权限</string>
+
+    <string name="diagnostics_title">诊断与实时日志</string>
+    <string name="diagnostics_meta_format">Shizuku UID %1$s · 经典 HID 静默 %2$s · 虚拟上报 %3$,d</string>
+    <string name="grab_active">已接管</string>
+    <string name="grab_idle">纯 BLE</string>
+    <string name="no_logs">暂无日志</string>
+
+    <string name="tester_banner_hint">按下手柄任意按键或拨动摇杆即可激活内置离线测试页</string>
+    <string name="tester_mode_combined">组合</string>
+    <string name="tester_mode_dual">双柄</string>
+
+    <string name="notification_channel_desc">保持 Joy-Con 2 BLE 低延迟转接桥后台运行</string>
+    <string name="notif_status_format">%1$s · %2$d/2 手柄</string>
+    <string name="notif_action_combined">组合</string>
+    <string name="notif_action_dual">双柄</string>
+    <string name="notif_action_exit">退出</string>
+
+    <string name="toast_ble_permission_required">请授予蓝牙扫描与连接权限以连接 Switch 2 手柄</string>
+    <string name="toast_vibrate_sent">已发送震动测试脉冲</string>
+    <string name="toast_vibrate_unavailable">请先连接至少一只手柄再测试震动</string>
+    <string name="toast_service_connecting">正在连接转接服务…</string>
+</resources>

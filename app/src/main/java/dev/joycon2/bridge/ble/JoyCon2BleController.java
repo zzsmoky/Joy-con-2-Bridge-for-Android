@@ -35,8 +35,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import dev.joycon2.bridge.R;
 import dev.joycon2.bridge.model.BridgeMode;
 import dev.joycon2.bridge.uinput.ShizukuUinputService;
+import dev.joycon2.bridge.util.AppLocaleHelper;
 
 /**
  * Dual-controller BLE orchestrator for Nintendo Switch 2 native BLE ({@code ab7de9be-...}).
@@ -76,6 +78,9 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         void onWakeDeviceRequested(String reason);
     }
 
+    public static final int DEEP_SLEEP_IMMEDIATE = -1;
+    public static final int DEEP_SLEEP_NEVER = 0;
+
     private static final String TAG = "JoyCon2BleCtrl";
     private static final String PREFS = "joycon2_ble_peers";
     private static final String KEY_LEFT_MAC = "left_mac";
@@ -91,6 +96,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
     private static final long PEER_WAKE_BEACON_COOLDOWN_MS = 10_000L;
     private static final long WAKE_FALLBACK_PROBE_DELAY_MS = 4_200L;
     private static final long SCAN_REFRESH_INTERVAL_MS = 25 * 60_000L;
+    private static final long DEEP_SLEEP_POST_DISCONNECT_GUARD_MS = 3_000L;
     private static final long SCREEN_OFF_WAKE_GRACE_MS = 1_500L;
     private static final long WAKE_BEACON_DURATION_MS = 1_600L;
     private static final long WAKE_BEACON_GAP_MS = 200L;
@@ -133,6 +139,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
     private volatile boolean wakeControllerBeacon = true;
     private volatile boolean deepSleeping;
     private volatile long screenOffElapsedMs;
+    private volatile long deepSleepEnteredMs;
     private volatile long lastWakeDeviceMs;
 
     private JoyCon2GattSession leftSession;
@@ -165,6 +172,11 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         }
     };
     private final Runnable deepSleepTimerTask = this::enterDeepSleepIfStillScreenOff;
+    private final Runnable startStandbyScanTask = () -> {
+        if (running && !screenInteractive && !bothReady()) {
+            restartScanWithMode(ScanSettings.SCAN_MODE_LOW_POWER);
+        }
+    };
     private final Runnable statusTickTask = new Runnable() {
         @Override
         public void run() {
@@ -215,14 +227,20 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
             boolean wakeControllerBeacon
     ) {
         controlHandler.post(() -> {
-            this.screenOffDeepSleepMinutes = Math.max(0, Math.min(60, screenOffDeepSleepMinutes));
+            this.screenOffDeepSleepMinutes = screenOffDeepSleepMinutes < 0
+                    ? DEEP_SLEEP_IMMEDIATE
+                    : Math.min(60, screenOffDeepSleepMinutes);
             this.wakeScreenOnController = wakeScreenOnController;
             this.wakeControllerBeacon = wakeControllerBeacon;
             if (!running || screenInteractive) {
                 return;
             }
             controlHandler.removeCallbacks(deepSleepTimerTask);
-            if (this.screenOffDeepSleepMinutes > 0 && !deepSleeping && anyConnectedOrConnecting()) {
+            if (this.screenOffDeepSleepMinutes == DEEP_SLEEP_IMMEDIATE
+                    && !deepSleeping
+                    && anyConnectedOrConnecting()) {
+                enterDeepSleepIfStillScreenOff();
+            } else if (this.screenOffDeepSleepMinutes > 0 && !deepSleeping && anyConnectedOrConnecting()) {
                 long timeoutMs = this.screenOffDeepSleepMinutes * 60_000L;
                 long elapsed = screenOffElapsedMs > 0L
                         ? SystemClock.elapsedRealtime() - screenOffElapsedMs : 0L;
@@ -230,6 +248,10 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 controlHandler.postDelayed(deepSleepTimerTask, remaining);
             }
         });
+    }
+
+    public void refreshStatusNow() {
+        controlHandler.post(this::emitStatus);
     }
 
     public void setScreenInteractive(boolean interactive) {
@@ -525,12 +547,20 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         // never drops the second handle's request, then upgrade both ACLs to LE 2M PHY.
         tuneStep1Task = () -> {
             if (running && left != null && left.isReady()) {
-                left.requestHighPriority(reason);
+                if ("manual-rescan".equals(reason) && left.isRateDegraded()) {
+                    left.kickHighPriority(reason);
+                } else {
+                    left.requestHighPriority(reason);
+                }
             }
         };
         tuneStep2Task = () -> {
             if (running && right != null && right.isReady()) {
-                right.requestHighPriority(reason);
+                if ("manual-rescan".equals(reason) && right.isRateDegraded()) {
+                    right.kickHighPriority(reason);
+                } else {
+                    right.requestHighPriority(reason);
+                }
             }
         };
         tuneStep3Task = () -> {
@@ -810,6 +840,19 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         controlHandler.removeCallbacks(bondedFallbackTask);
         controlHandler.removeCallbacks(downgradeFastScanTask);
         controlHandler.removeCallbacks(deepSleepTimerTask);
+        controlHandler.removeCallbacks(startStandbyScanTask);
+
+        if (screenOffDeepSleepMinutes == DEEP_SLEEP_IMMEDIATE) {
+            if (anyConnectedOrConnecting()) {
+                enterDeepSleepIfStillScreenOff();
+            } else {
+                deepSleeping = true;
+                deepSleepEnteredMs = screenOffElapsedMs;
+                restartScanWithMode(ScanSettings.SCAN_MODE_LOW_POWER);
+                emitStatus();
+            }
+            return;
+        }
 
         if (anyConnectedOrConnecting()) {
             log("Screen off: switching links to LOW_POWER shallow sleep (instant 67 Hz resume)");
@@ -829,8 +872,10 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
     private void onScreenTurnedOn() {
         boolean wasDeep = deepSleeping;
         screenOffElapsedMs = 0L;
+        deepSleepEnteredMs = 0L;
         deepSleeping = false;
         controlHandler.removeCallbacks(deepSleepTimerTask);
+        controlHandler.removeCallbacks(startStandbyScanTask);
         cancelLinkTuning();
 
         JoyCon2GattSession left;
@@ -933,13 +978,17 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
     }
 
     private void enterDeepSleepIfStillScreenOff() {
-        if (!running || screenInteractive || deepSleeping || screenOffDeepSleepMinutes <= 0) {
+        if (!running || screenInteractive || deepSleeping
+                || screenOffDeepSleepMinutes == DEEP_SLEEP_NEVER) {
             return;
         }
         controlHandler.removeCallbacks(deepSleepTimerTask);
+        controlHandler.removeCallbacks(startStandbyScanTask);
         cancelLinkTuning();
         stopWakeBeaconAdvertising();
+        stopScan();
         deepSleeping = true;
+        deepSleepEnteredMs = SystemClock.elapsedRealtime();
 
         JoyCon2GattSession left;
         JoyCon2GattSession right;
@@ -956,9 +1005,14 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         }
         if (left != null) left.close();
         if (right != null) right.close();
-        log("Screen-off timeout (" + screenOffDeepSleepMinutes
-                + " min): disconnected controllers and entered hardware-filtered LOW_POWER standby");
-        restartScanWithMode(ScanSettings.SCAN_MODE_LOW_POWER);
+        if (screenOffDeepSleepMinutes == DEEP_SLEEP_IMMEDIATE) {
+            log("Screen off (immediate): disconnected controllers and entering LOW_POWER standby");
+        } else {
+            log("Screen-off timeout (" + screenOffDeepSleepMinutes
+                    + " min): disconnected controllers and entered hardware-filtered LOW_POWER standby");
+        }
+        // Delay standby scan briefly so trailing disconnect packets cannot bounce the screen back on.
+        controlHandler.postDelayed(startStandbyScanTask, DEEP_SLEEP_POST_DISCONNECT_GUARD_MS);
         emitStatus();
     }
 
@@ -1284,6 +1338,11 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                         + " wake=" + isWakeAd
                         + " side=" + finalAdvSide);
             }
+            if (!screenInteractive && deepSleeping && deepSleepEnteredMs > 0L
+                    && (SystemClock.elapsedRealtime() - deepSleepEnteredMs)
+                    < DEEP_SLEEP_POST_DISCONNECT_GUARD_MS) {
+                return;
+            }
             if (!screenInteractive && wakeScreenOnController && !isTracked(addr)) {
                 long now = SystemClock.elapsedRealtime();
                 if (now - lastWakeDeviceMs >= 2_500L) {
@@ -1472,11 +1531,15 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
         boolean rightOk;
         String leftText;
         String rightText;
+        String fallbackText = AppLocaleHelper.getString(
+                appContext,
+                scanning ? R.string.metrics_scanning : R.string.metrics_disconnected
+        );
         synchronized (stateLock) {
             leftOk = leftSession != null && leftSession.isReady();
             rightOk = rightSession != null && rightSession.isReady();
-            leftText = leftSession == null ? (scanning ? "Scanning…" : "Disconnected") : leftSession.metricsText();
-            rightText = rightSession == null ? (scanning ? "Scanning…" : "Disconnected") : rightSession.metricsText();
+            leftText = leftSession == null ? fallbackText : leftSession.metricsText();
+            rightText = rightSession == null ? fallbackText : rightSession.metricsText();
         }
         listener.onBleStatusChanged(leftOk, rightOk, leftText, rightText, scanning);
     }

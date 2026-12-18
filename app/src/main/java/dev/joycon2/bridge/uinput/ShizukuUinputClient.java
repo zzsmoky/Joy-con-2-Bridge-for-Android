@@ -3,6 +3,7 @@ package dev.joycon2.bridge.uinput;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.ServiceConnection;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -11,8 +12,10 @@ import android.os.Process;
 import android.os.RemoteException;
 
 import dev.joycon2.bridge.BuildConfig;
+import dev.joycon2.bridge.R;
 import dev.joycon2.bridge.model.BridgeMode;
 import dev.joycon2.bridge.model.BridgeStage;
+import dev.joycon2.bridge.util.AppLocaleHelper;
 import rikka.shizuku.Shizuku;
 
 /** App-process client for {@link ShizukuUinputService}. */
@@ -100,6 +103,7 @@ public final class ShizukuUinputClient {
         }
     }
 
+    private final Context appContext;
     private final HandlerThread workerThread;
     private final Handler worker;
     private final Listener listener;
@@ -161,7 +165,8 @@ public final class ShizukuUinputClient {
         }
     };
 
-    public ShizukuUinputClient(Listener listener) {
+    public ShizukuUinputClient(Context context, Listener listener) {
+        this.appContext = context.getApplicationContext();
         this.listener = listener;
         workerThread = new HandlerThread("joycon2-shizuku-client", Process.THREAD_PRIORITY_DISPLAY);
         workerThread.start();
@@ -184,7 +189,7 @@ public final class ShizukuUinputClient {
             this.listener.onUinputStatus(
                     BridgeStage.SHIZUKU_STOPPED,
                     desiredMode,
-                    "Shizuku service stopped",
+                    AppLocaleHelper.getString(appContext, R.string.shizuku_detail_stopped),
                     0L,
                     -1,
                     false
@@ -201,7 +206,7 @@ public final class ShizukuUinputClient {
                 this.listener.onUinputStatus(
                         BridgeStage.PERMISSION_REQUIRED,
                         desiredMode,
-                        "Shizuku permission denied",
+                        AppLocaleHelper.getString(appContext, R.string.shizuku_detail_denied),
                         0L,
                         currentUid(),
                         false
@@ -409,7 +414,7 @@ public final class ShizukuUinputClient {
             listener.onUinputStatus(
                     BridgeStage.SHIZUKU_STOPPED,
                     desiredMode,
-                    "Start Shizuku via Wireless Debugging or ADB first",
+                    AppLocaleHelper.getString(appContext, R.string.shizuku_detail_start_first),
                     0L,
                     -1,
                     false
@@ -417,14 +422,14 @@ public final class ShizukuUinputClient {
             return;
         }
         if (Shizuku.isPreV11()) {
-            fail("Shizuku v11 or newer is required");
+            fail(AppLocaleHelper.getString(appContext, R.string.shizuku_detail_v11_required));
             return;
         }
         if (Shizuku.checkSelfPermission() != PERMISSION_GRANTED) {
             listener.onUinputStatus(
                     BridgeStage.PERMISSION_REQUIRED,
                     desiredMode,
-                    "Waiting for Shizuku authorization…",
+                    AppLocaleHelper.getString(appContext, R.string.shizuku_detail_waiting_perm),
                     0L,
                     currentUid(),
                     false
@@ -449,7 +454,7 @@ public final class ShizukuUinputClient {
         listener.onUinputStatus(
                 BridgeStage.CONNECTING_SHIZUKU,
                 desiredMode,
-                "Starting /dev/uinput virtual gamepad backend…",
+                AppLocaleHelper.getString(appContext, R.string.shizuku_detail_starting_backend),
                 0L,
                 currentUid(),
                 false

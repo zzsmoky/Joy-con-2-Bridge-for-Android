@@ -24,12 +24,13 @@ A low-latency, no-root Android **BLE-to-`uinput` virtual gamepad bridge** for **
 - **BLE Haptic Rumble Forwarding**
   - Forwards Linux `uinput` force-feedback (`FF_RUMBLE`) events and built-in tester pulses back over Switch 2 BLE Command `0x0A 0x02`.
 - **Two-Stage Screen-Off Sleep & BLE Wake**
-  - **Stage 1 (Shallow Sleep)**: On screen-off, switches active links to `CONNECTION_PRIORITY_LOW_POWER` for instant 67 Hz resume when waking the screen.
-  - **Stage 2 (Deep Sleep)**: Disconnects after a configurable timeout (`3 / 5 / 10 min` or `Never`) so controllers power off, while keeping a hardware-offloaded `ScanFilter` `LOW_POWER` standby listener active.
+  - **Immediate or Timed Deep Sleep**: Choose **Now** (disconnect immediately on screen-off so controllers power off right away), **3 / 5 / 10 min** (shallow `LOW_POWER` sleep first for instant 67 Hz resume, then disconnect), or **Never** (shallow sleep only).
+  - Keeps a hardware-offloaded `ScanFilter` `LOW_POWER` standby listener active (auto-refreshed every 25 min to avoid Android's 30-min scan timeout).
   - **Controller → Android Wake**: Optional wake-on-button / wake-on-BLE-ad (`0x81`) to turn on the Android display and reconnect immediately.
-  - **Android → Controller Wake Beacon**: Optional Switch 2 console-style `0x0553` `ADV_NONCONN_IND` wake beacon on screen-on or manual trigger.
-- **Built-in Offline HTML5 Gamepad Tester**
-  - Zero-dependency, 100% offline WebView tester with live polling rate (`Hz` / avg & peak `ms`), dual-stick circularity plots, trigger bars, button matrix, and direct BLE rumble tests.
+  - **Android → Controller Wake Beacon**: Optional Switch 2 console-style `0x0553` `ADV_NONCONN_IND` wake beacon on screen-on, peer connect, or manual trigger.
+- **Multi-Language UI & Built-in Offline Gamepad Tester**
+  - Full **English** (default) and **Simplified Chinese** (`简体中文`) localization across the app, persistent notification bar, and offline tester — follows system language automatically with an in-app language picker and Android 13+ Per-App Language support.
+  - Zero-dependency, 100% offline HTML5 tester with live polling rate (`Hz` / avg & peak `ms`), dual-stick circularity plots, trigger bars, button matrix, and direct BLE rumble tests.
 
 ---
 

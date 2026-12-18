@@ -23,6 +23,9 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import dev.joycon2.bridge.R;
+import dev.joycon2.bridge.util.AppLocaleHelper;
+
 /**
  * Native BLE GATT session for Nintendo Switch 2 controllers
  * ({@code 00c5af5d-...} session unlock + {@code ab7de9be-...} Switch 2 HID service).
@@ -71,10 +74,10 @@ public final class JoyCon2GattSession {
     private static final long INIT_CMD_PACE_MS = 35L;
     private static final int INITIAL_HEX_LOGS = 6;
     private static final float LOW_RATE_THRESHOLD_HZ = 45.0f;
-    private static final int LOW_RATE_TRIGGER_WINDOWS = 4;
-    private static final long PRIORITY_RECOVER_COOLDOWN_MS = 15_000L;
-    private static final long PRIORITY_KICK_GAP_MS = 450L;
-    private static final int MAX_PRIORITY_KICKS = 3;
+    private static final int LOW_RATE_TRIGGER_WINDOWS = 3;
+    private static final long PRIORITY_RECOVER_COOLDOWN_MS = 8_000L;
+    private static final long PRIORITY_KICK_GAP_MS = 350L;
+    private static final int MAX_PRIORITY_KICKS = 4;
     private static final ThreadLocal<Boolean> GATT_THREAD_BOOSTED = new ThreadLocal<>();
 
     private final Context appContext;
@@ -216,6 +219,10 @@ public final class JoyCon2GattSession {
         watchdogHandler.postDelayed(priorityKickHighTask, PRIORITY_KICK_GAP_MS);
     }
 
+    public boolean isRateDegraded() {
+        return measuredHz >= 15.0f && measuredHz <= LOW_RATE_THRESHOLD_HZ;
+    }
+
     public boolean is2mPhyActive() {
         return activeTxPhy == BluetoothDevice.PHY_LE_2M
                 && activeRxPhy == BluetoothDevice.PHY_LE_2M;
@@ -252,18 +259,18 @@ public final class JoyCon2GattSession {
 
     public String metricsText() {
         if (closed.get()) {
-            return "Disconnected";
+            return AppLocaleHelper.getString(appContext, R.string.metrics_disconnected);
         }
         if (!ready) {
-            return "Connecting " + shortMac() + "…";
+            return AppLocaleHelper.getString(appContext, R.string.metrics_connecting, shortMac());
         }
         String phyTag = activeRxPhy == BluetoothDevice.PHY_LE_2M
                 ? "2M"
                 : (activeRxPhy == BluetoothDevice.PHY_LE_CODED ? "CODED" : "1M");
         if (lowPowerSleeping) {
-            return String.format(
-                    Locale.US,
-                    "[S2·Sleep] %.0f Hz · %.0f ms",
+            return AppLocaleHelper.getString(
+                    appContext,
+                    R.string.metrics_sleep,
                     measuredHz,
                     avgIntervalMs
             );
@@ -272,17 +279,17 @@ public final class JoyCon2GattSession {
                 ? -1L
                 : (SystemClock.elapsedRealtimeNanos() - lastPacketNs) / 1_000_000L;
         if (idleMs < 0L || idleMs > 2_000L) {
-            return String.format(
-                    Locale.US,
-                    "[S2·%s] %s · Idle (%d pkts)",
+            return AppLocaleHelper.getString(
+                    appContext,
+                    R.string.metrics_idle,
                     phyTag,
                     shortMac(),
                     totalPackets
             );
         }
-        return String.format(
-                Locale.US,
-                "[S2·%s] %.0f Hz · %.1f ms (peak %.1f ms)",
+        return AppLocaleHelper.getString(
+                appContext,
+                R.string.metrics_active,
                 phyTag,
                 measuredHz,
                 avgIntervalMs,
@@ -584,18 +591,11 @@ public final class JoyCon2GattSession {
         lastRecoveryMs = nowMs;
         long staggerMs = side == Switch2Protocol.SIDE_RIGHT ? 750L : 0L;
         int attempt = ++priorityKickCount;
-        if (attempt == 1) {
-            watchdogHandler.postDelayed(() -> {
-                requestHighPriority("auto-recover");
-                if (!is2mPhyActive()) {
-                    watchdogHandler.postDelayed(() -> requestPreferred2mPhy("auto-recover"), 500L);
-                }
-            }, staggerMs);
-        } else if (attempt <= MAX_PRIORITY_KICKS + 1) {
+        if (attempt <= MAX_PRIORITY_KICKS) {
             watchdogHandler.postDelayed(() -> {
                 kickHighPriority("auto-recover#" + attempt);
                 if (!is2mPhyActive()) {
-                    watchdogHandler.postDelayed(() -> requestPreferred2mPhy("auto-recover#" + attempt), 950L);
+                    watchdogHandler.postDelayed(() -> requestPreferred2mPhy("auto-recover#" + attempt), 850L);
                 }
             }, staggerMs);
         }

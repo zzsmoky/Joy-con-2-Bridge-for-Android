@@ -283,8 +283,8 @@
 <div class="wrap">
   <div id="tabs" class="tabs"></div>
   <div id="empty" class="empty">
-    <h2>Waiting for Gamepad Input</h2>
-    <p>Press any button or move a stick on your Joy-Con 2 controller to start live diagnostics.</p>
+    <h2 id="i18nEmptyTitle">Waiting for Gamepad Input</h2>
+    <p id="i18nEmptyDesc">Press any button or move a stick on your Joy-Con 2 controller to start live diagnostics.</p>
   </div>
   <div id="panel" style="display:none;">
     <div class="card">
@@ -296,15 +296,15 @@
       </div>
       <div class="stats-row">
         <div class="stat">
-          <div class="stat-label">Web Poll Rate</div>
+          <div id="i18nPollRate" class="stat-label">Web Poll Rate</div>
           <div id="statHz" class="stat-value">0 Hz</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Avg Delta</div>
+          <div id="i18nAvgDelta" class="stat-label">Avg Delta</div>
           <div id="statAvg" class="stat-value">— ms</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Peak Delta</div>
+          <div id="i18nPeakDelta" class="stat-label">Peak Delta</div>
           <div id="statPeak" class="stat-value">— ms</div>
         </div>
       </div>
@@ -312,17 +312,17 @@
 
     <div class="card">
       <div class="section-bar">
-        <div class="section-title">Analog Sticks &amp; Circularity</div>
+        <div id="i18nSticksTitle" class="section-title">Analog Sticks &amp; Circularity</div>
         <button id="clearTrails" class="btn-ghost" type="button">Clear Trails</button>
       </div>
       <div class="sticks-grid">
         <div class="stick-box">
-          <div class="stick-label left">Left Stick</div>
+          <div id="i18nLeftStick" class="stick-label left">Left Stick</div>
           <canvas id="canvasLeft" class="stick-canvas" width="312" height="312"></canvas>
           <div id="readoutLeft" class="stick-readout">X +0.000 · Y +0.000 · r 0.00</div>
         </div>
         <div class="stick-box">
-          <div class="stick-label right">Right Stick</div>
+          <div id="i18nRightStick" class="stick-label right">Right Stick</div>
           <canvas id="canvasRight" class="stick-canvas" width="312" height="312"></canvas>
           <div id="readoutRight" class="stick-readout">X +0.000 · Y +0.000 · r 0.00</div>
         </div>
@@ -341,26 +341,26 @@
 
     <div class="card">
       <div class="section-bar">
-        <div class="section-title">Buttons</div>
+        <div id="i18nButtonsTitle" class="section-title">Buttons</div>
       </div>
       <div id="buttonsGrid" class="buttons-grid"></div>
     </div>
 
     <div class="card">
       <div class="section-bar">
-        <div class="section-title">BLE Haptic Rumble Test</div>
+        <div id="i18nRumbleTitle" class="section-title">BLE Haptic Rumble Test</div>
       </div>
       <div class="rumble-row">
-        <button class="btn-action primary" type="button" data-rumble="click">Click (120 ms)</button>
-        <button class="btn-action primary" type="button" data-rumble="medium">Medium (300 ms)</button>
-        <button class="btn-action primary" type="button" data-rumble="strong">Strong (600 ms)</button>
-        <button class="btn-action" type="button" data-rumble="stop">Stop</button>
+        <button id="i18nRumbleClick" class="btn-action primary" type="button" data-rumble="click">Click (120 ms)</button>
+        <button id="i18nRumbleMedium" class="btn-action primary" type="button" data-rumble="medium">Medium (300 ms)</button>
+        <button id="i18nRumbleStrong" class="btn-action primary" type="button" data-rumble="strong">Strong (600 ms)</button>
+        <button id="i18nRumbleStop" class="btn-action" type="button" data-rumble="stop">Stop</button>
       </div>
     </div>
 
     <div class="card">
       <div class="section-bar">
-        <div class="section-title">Raw Axes</div>
+        <div id="i18nAxesTitle" class="section-title">Raw Axes</div>
       </div>
       <div id="axesRaw" class="axes-raw">—</div>
     </div>
@@ -369,20 +369,106 @@
 
 <script>
 (function () {
-  const BUTTON_NAMES = [
-    "A", "B", "X", "Y",
-    "L1", "R1", "L2", "R2",
-    "Select / -", "Start / +", "L3", "R3",
-    "D-Up", "D-Down", "D-Left", "D-Right",
-    "Home", "Capture / C"
-  ];
+  const I18N = {
+    en: {
+      emptyTitle: "Waiting for Gamepad Input",
+      emptyDesc: "Press any button or move a stick on your Joy-Con 2 controller to start live diagnostics.",
+      pollRate: "Web Poll Rate",
+      avgDelta: "Avg Delta",
+      peakDelta: "Peak Delta",
+      sticksTitle: "Analog Sticks & Circularity",
+      clearTrails: "Clear Trails",
+      leftStick: "Left Stick",
+      rightStick: "Right Stick",
+      buttonsTitle: "Buttons",
+      rumbleTitle: "BLE Haptic Rumble Test",
+      rumbleClick: "Click (120 ms)",
+      rumbleMedium: "Medium (300 ms)",
+      rumbleStrong: "Strong (600 ms)",
+      rumbleStop: "Stop",
+      axesTitle: "Raw Axes",
+      padPrefix: "Pad #",
+      metaFmt: (slot, mapping, btns, axes) =>
+        "Slot #" + slot + " · Mapping: " + (mapping || "raw") + " · " + btns + " buttons · " + axes + " axes",
+      buttonNames: [
+        "A", "B", "X", "Y",
+        "L1", "R1", "L2", "R2",
+        "Select / -", "Start / +", "L3", "R3",
+        "D-Up", "D-Down", "D-Left", "D-Right",
+        "Home", "Capture / C"
+      ]
+    },
+    zh: {
+      emptyTitle: "等待手柄输入",
+      emptyDesc: "按下 Joy-Con 2 任意按键或拨动摇杆即可激活实时测试。",
+      pollRate: "网页轮询率",
+      avgDelta: "平均间隔",
+      peakDelta: "峰值间隔",
+      sticksTitle: "模拟摇杆与画圆轨迹",
+      clearTrails: "清除轨迹",
+      leftStick: "左摇杆",
+      rightStick: "右摇杆",
+      buttonsTitle: "按键状态",
+      rumbleTitle: "BLE 震动测试",
+      rumbleClick: "轻点 (120 ms)",
+      rumbleMedium: "中等 (300 ms)",
+      rumbleStrong: "强震 (600 ms)",
+      rumbleStop: "停止",
+      axesTitle: "原始轴值",
+      padPrefix: "手柄 #",
+      metaFmt: (slot, mapping, btns, axes) =>
+        "槽位 #" + slot + " · 映射: " + (mapping || "raw") + " · " + btns + " 按键 · " + axes + " 轴",
+      buttonNames: [
+        "A", "B", "X", "Y",
+        "L1", "R1", "L2", "R2",
+        "Select / -", "Start / +", "L3", "R3",
+        "方向上", "方向下", "方向左", "方向右",
+        "Home", "截图 / C"
+      ]
+    }
+  };
+
+  let currentLang = "en";
+  let lastTabsSignature = "";
+  let buttonCells = [];
+
+  function strings() {
+    return I18N[currentLang] || I18N.en;
+  }
 
   function applyTheme(isDark) {
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
   }
+
+  function applyLocale(lang) {
+    currentLang = (lang && lang.toLowerCase().startsWith("zh")) ? "zh" : "en";
+    document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
+    const s = strings();
+    document.getElementById("i18nEmptyTitle").textContent = s.emptyTitle;
+    document.getElementById("i18nEmptyDesc").textContent = s.emptyDesc;
+    document.getElementById("i18nPollRate").textContent = s.pollRate;
+    document.getElementById("i18nAvgDelta").textContent = s.avgDelta;
+    document.getElementById("i18nPeakDelta").textContent = s.peakDelta;
+    document.getElementById("i18nSticksTitle").textContent = s.sticksTitle;
+    document.getElementById("clearTrails").textContent = s.clearTrails;
+    document.getElementById("i18nLeftStick").textContent = s.leftStick;
+    document.getElementById("i18nRightStick").textContent = s.rightStick;
+    document.getElementById("i18nButtonsTitle").textContent = s.buttonsTitle;
+    document.getElementById("i18nRumbleTitle").textContent = s.rumbleTitle;
+    document.getElementById("i18nRumbleClick").textContent = s.rumbleClick;
+    document.getElementById("i18nRumbleMedium").textContent = s.rumbleMedium;
+    document.getElementById("i18nRumbleStrong").textContent = s.rumbleStrong;
+    document.getElementById("i18nRumbleStop").textContent = s.rumbleStop;
+    document.getElementById("i18nAxesTitle").textContent = s.axesTitle;
+    lastTabsSignature = "";
+    buttonCells = [];
+  }
+
   window.setBridgeTheme = applyTheme;
+  window.setBridgeLocale = applyLocale;
   const params = new URLSearchParams(window.location.search);
   applyTheme(params.get("theme") === "dark");
+  applyLocale(params.get("lang") || navigator.language || "en");
 
   const tabsEl = document.getElementById("tabs");
   const emptyEl = document.getElementById("empty");
@@ -406,8 +492,6 @@
   const ctxRight = canvasRight.getContext("2d");
 
   let selectedIndex = -1;
-  let lastTabsSignature = "";
-  let buttonCells = [];
   const trails = new Map();
   const timing = new Map();
 
@@ -478,12 +562,13 @@
   function ensureButtonCells(count) {
     const target = Math.max(16, count);
     if (buttonCells.length === target) return;
+    const names = strings().buttonNames;
     buttonsGridEl.innerHTML = "";
     buttonCells = [];
     for (let i = 0; i < target; i++) {
       const cell = document.createElement("div");
       cell.className = "btn-cell";
-      const label = BUTTON_NAMES[i] || ("B" + i);
+      const label = names[i] || ("B" + i);
       cell.innerHTML = '<div class="btn-name">' + label + '</div><div class="btn-idx">#' + i + "</div>";
       buttonsGridEl.appendChild(cell);
       buttonCells.push(cell);
@@ -503,7 +588,6 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    // Outer circle & crosshair
     ctx.strokeStyle = cssVar("--ring");
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -517,7 +601,6 @@
     ctx.lineTo(cx, cy + radius);
     ctx.stroke();
 
-    // Circularity trail points
     if (points.length > 0) {
       ctx.fillStyle = cssVar("--trail");
       for (let i = 0; i < points.length; i++) {
@@ -527,7 +610,6 @@
       }
     }
 
-    // Current stick vector & dot
     const sx = cx + x * radius;
     const sy = cy + y * radius;
     ctx.strokeStyle = accentColor;
@@ -559,16 +641,17 @@
   }
 
   function updateTabs(activePads) {
-    const sig = activePads.map((p) => p.index + ":" + p.id).join("|") + "@" + selectedIndex;
+    const sig = activePads.map((p) => p.index + ":" + p.id).join("|") + "@" + selectedIndex + "#" + currentLang;
     if (sig === lastTabsSignature) return;
     lastTabsSignature = sig;
     tabsEl.innerHTML = "";
     if (activePads.length <= 1) return;
+    const prefix = strings().padPrefix;
     activePads.forEach((pad) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "tab" + (pad.index === selectedIndex ? " active" : "");
-      btn.textContent = "Pad #" + (pad.index + 1) + " · " + pad.id.slice(0, 24);
+      btn.textContent = prefix + (pad.index + 1) + " · " + pad.id.slice(0, 24);
       btn.addEventListener("click", () => {
         selectedIndex = pad.index;
         lastTabsSignature = "";
@@ -604,12 +687,8 @@
     panelEl.style.display = "";
 
     padTitleEl.textContent = gp.id;
-    padMetaEl.textContent =
-      "Slot #" + gp.index +
-      " · Mapping: " + (gp.mapping || "raw") +
-      " · " + gp.buttons.length + " buttons · " + gp.axes.length + " axes";
+    padMetaEl.textContent = strings().metaFmt(gp.index, gp.mapping, gp.buttons.length, gp.axes.length);
 
-    // Measure input update rate from gamepad.timestamp changes
     const m = getTiming(gp.index);
     if (gp.timestamp && gp.timestamp !== m.lastTs) {
       if (m.lastTs > 0) {

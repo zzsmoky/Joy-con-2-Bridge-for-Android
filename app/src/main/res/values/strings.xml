@@ -7,9 +7,15 @@
     <string name="action_rescan">Reconnect</string>
     <string name="action_vibrate">Test Rumble</string>
     <string name="action_exit">Exit Service</string>
+    <string name="action_language">Language</string>
     <string name="action_grant_ble">Grant Bluetooth Permissions</string>
     <string name="action_switch">Switch</string>
     <string name="action_active">Active</string>
+
+    <string name="lang_dialog_title">App Language</string>
+    <string name="lang_system">Follow System</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh_cn">简体中文</string>
 
     <string name="stage_active">BLE Bridge Active</string>
     <string name="stage_connecting">Connecting to Shizuku…</string>
@@ -17,11 +23,31 @@
     <string name="stage_permission">Shizuku Permission Required</string>
     <string name="stage_error">Bridge Error</string>
 
+    <string name="stage_short_active">BLE Active</string>
+    <string name="stage_short_shizuku_stopped">Waiting for Shizuku</string>
+    <string name="stage_short_permission">Shizuku Permission</string>
+    <string name="stage_short_error">Error</string>
+    <string name="stage_short_init">Initializing</string>
+
+    <string name="shizuku_detail_connecting">Connecting to Shizuku…</string>
+    <string name="shizuku_detail_stopped">Shizuku service stopped</string>
+    <string name="shizuku_detail_start_first">Start Shizuku via Wireless Debugging or ADB first</string>
+    <string name="shizuku_detail_v11_required">Shizuku v11 or newer is required</string>
+    <string name="shizuku_detail_waiting_perm">Waiting for Shizuku authorization…</string>
+    <string name="shizuku_detail_denied">Shizuku permission denied</string>
+    <string name="shizuku_detail_starting_backend">Starting /dev/uinput virtual gamepad backend…</string>
+
     <string name="side_left">Left Joy-Con 2</string>
     <string name="side_right">Right Joy-Con 2</string>
-    <string name="state_connected">Connected</string>
     <string name="state_disconnected">Disconnected</string>
-    <string name="state_scanning">Scanning</string>
+
+    <string name="metrics_disconnected">Disconnected</string>
+    <string name="metrics_scanning">Scanning…</string>
+    <string name="metrics_connecting">Connecting %1$s…</string>
+    <string name="metrics_sleep">[S2·Sleep] %1$.0f Hz · %2$.0f ms</string>
+    <string name="metrics_idle">[S2·%1$s] %2$s · Idle (%3$d pkts)</string>
+    <string name="metrics_active">[S2·%1$s] %2$.0f Hz · %3$.1f ms (peak %4$.1f ms)</string>
+    <string name="tester_live_metrics_format">L: %1$s  |  R: %2$s</string>
 
     <string name="section_mode">Virtual Gamepad Mode</string>
     <string name="mode_combined_title">Combined Gamepad</string>
@@ -63,12 +89,14 @@
     <string name="action_open_bluetooth">Bluetooth Devices</string>
 
     <string name="section_sleep_wake">Sleep &amp; BLE Wake Policy</string>
-    <string name="deep_sleep_title">Screen-Off Deep Sleep Timeout</string>
-    <string name="deep_sleep_desc">Switches links to LOW_POWER shallow sleep on screen-off (instant 67 Hz resume on screen-on), then disconnects after timeout so controllers power off.</string>
+    <string name="deep_sleep_title">Screen-Off Deep Sleep</string>
+    <string name="deep_sleep_desc">Disconnect immediately on screen-off, or keep LOW_POWER shallow sleep (instant 67 Hz resume) before disconnecting so controllers power off.</string>
+    <string name="deep_sleep_now">Now</string>
     <string name="deep_sleep_3m">3 min</string>
     <string name="deep_sleep_5m">5 min</string>
     <string name="deep_sleep_10m">10 min</string>
     <string name="deep_sleep_never">Never</string>
+    <string name="deep_sleep_badge_now">Immediate on screen-off</string>
     <string name="deep_sleep_badge_min">Disconnect after %1$d min</string>
     <string name="deep_sleep_badge_never">Shallow sleep only</string>
     <string name="switch_wake_screen">Wake screen on controller button / BLE wake ad</string>
@@ -88,6 +116,7 @@
     <string name="tester_mode_dual">Dual</string>
 
     <string name="notification_channel_desc">Keeps Joy-Con 2 BLE low-latency bridge active in the background</string>
+    <string name="notif_status_format">%1$s · %2$d/2 connected</string>
     <string name="notif_action_combined">Combined</string>
     <string name="notif_action_dual">Dual</string>
     <string name="notif_action_exit">Exit</string>

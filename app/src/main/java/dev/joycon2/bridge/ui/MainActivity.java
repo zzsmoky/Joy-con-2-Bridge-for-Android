@@ -36,7 +36,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
+import androidx.core.os.LocaleListCompat;
 import androidx.core.view.WindowCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -46,6 +48,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.io.ByteArrayInputStream;
@@ -62,12 +65,15 @@ import dev.joycon2.bridge.model.BridgeMode;
 import dev.joycon2.bridge.model.BridgeStage;
 import dev.joycon2.bridge.model.BridgeState;
 import dev.joycon2.bridge.service.JoyCon2BridgeService;
+import dev.joycon2.bridge.util.AppLocaleHelper;
 
 /**
  * Material Design 3 control center and embedded offline HTML5 Gamepad Tester for Joy-Con 2 Bridge.
  */
 public final class MainActivity extends AppCompatActivity implements JoyCon2BridgeService.Listener {
     private static final int REQUEST_PERMISSIONS = 8301;
+    private static final int MENU_LANGUAGE_ID = 101;
+    private static final int MENU_EXIT_ID = 102;
     private static final String TESTER_HOST = "tester.local";
     private static final String TESTER_URL = "https://" + TESTER_HOST + "/index.html";
 
@@ -131,6 +137,7 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
             if (visible) {
                 bridgeService.ensureRunning();
                 bridgeService.setListener(MainActivity.this);
+                bridgeService.refreshLocalizedState();
             }
         }
 
@@ -173,6 +180,7 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
         } else if (bridgeService != null) {
             bridgeService.ensureRunning();
             bridgeService.setListener(this);
+            bridgeService.refreshLocalizedState();
         }
     }
 
@@ -300,9 +308,11 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
                 : getString(R.string.deadzone_badge_format, dz));
         int deepMin = state.screenOffDeepSleepMinutes();
         deepSleepToggle.check(deepSleepButtonId(deepMin));
-        deepSleepBadge.setText(deepMin <= 0
-                ? getString(R.string.deep_sleep_badge_never)
-                : getString(R.string.deep_sleep_badge_min, deepMin));
+        deepSleepBadge.setText(deepMin < 0
+                ? getString(R.string.deep_sleep_badge_now)
+                : (deepMin == 0
+                        ? getString(R.string.deep_sleep_badge_never)
+                        : getString(R.string.deep_sleep_badge_min, deepMin)));
         wakeScreenSwitch.setChecked(state.wakeScreenOnController());
         wakeBeaconSwitch.setChecked(state.wakeControllerBeacon());
         renderingUi = false;
@@ -319,9 +329,11 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
                 ? getString(R.string.no_logs)
                 : String.join("\n", state.logLines()));
 
-        testerLiveMetrics.setText(
-                "L: " + state.leftStatus() + "  |  R: " + state.rightStatus()
-        );
+        testerLiveMetrics.setText(getString(
+                R.string.tester_live_metrics_format,
+                state.leftStatus(),
+                state.rightStatus()
+        ));
     }
 
     @Override
@@ -380,11 +392,19 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
 
     private void configureToolbar() {
         MaterialToolbar toolbar = findViewById(R.id.top_app_bar);
+        MenuItem langItem = toolbar.getMenu()
+                .add(0, MENU_LANGUAGE_ID, 0, R.string.action_language)
+                .setIcon(R.drawable.ic_language);
+        langItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         MenuItem exitItem = toolbar.getMenu()
-                .add(R.string.action_exit)
+                .add(0, MENU_EXIT_ID, 1, R.string.action_exit)
                 .setIcon(R.drawable.ic_exit);
         exitItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == MENU_LANGUAGE_ID) {
+                showLanguageDialog();
+                return true;
+            }
             if (bridgeService != null) {
                 bridgeService.exitBridge();
             } else {
@@ -392,6 +412,32 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
             }
             return true;
         });
+    }
+
+    private void showLanguageDialog() {
+        String[] labels = new String[]{
+                getString(R.string.lang_system),
+                getString(R.string.lang_en),
+                getString(R.string.lang_zh_cn)
+        };
+        LocaleListCompat current = AppCompatDelegate.getApplicationLocales();
+        int checked = 0;
+        if (!current.isEmpty() && current.get(0) != null) {
+            checked = "zh".equalsIgnoreCase(current.get(0).getLanguage()) ? 2 : 1;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.lang_dialog_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    LocaleListCompat target = switch (which) {
+                        case 1 -> LocaleListCompat.forLanguageTags("en");
+                        case 2 -> LocaleListCompat.forLanguageTags("zh-CN");
+                        default -> LocaleListCompat.getEmptyLocaleList();
+                    };
+                    dialog.dismiss();
+                    AppCompatDelegate.setApplicationLocales(target);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void configureControls() {
@@ -604,15 +650,19 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
     }
 
     private String testerUrlWithTheme() {
-        return TESTER_URL + "?theme=" + (isNightMode() ? "dark" : "light");
+        String theme = isNightMode() ? "dark" : "light";
+        String lang = AppLocaleHelper.activeLanguageCode(this);
+        return TESTER_URL + "?theme=" + theme + "&lang=" + lang;
     }
 
     private void syncWebViewTheme() {
         if (testerWebView == null || !testerLoaded) {
             return;
         }
+        String lang = AppLocaleHelper.activeLanguageCode(this);
         testerWebView.evaluateJavascript(
-                "window.setBridgeTheme && window.setBridgeTheme(" + isNightMode() + ");",
+                "window.setBridgeTheme && window.setBridgeTheme(" + isNightMode() + ");"
+                        + "window.setBridgeLocale && window.setBridgeLocale('" + lang + "');",
                 null
         );
     }
@@ -734,14 +784,16 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
     }
 
     private static int deepSleepButtonId(int minutes) {
-        if (minutes <= 0) return R.id.btn_sleep_never;
+        if (minutes < 0) return R.id.btn_sleep_now;
+        if (minutes == 0) return R.id.btn_sleep_never;
         if (minutes <= 3) return R.id.btn_sleep_3m;
         if (minutes <= 5) return R.id.btn_sleep_5m;
         return R.id.btn_sleep_10m;
     }
 
     private static int deepSleepMinutesForId(int id) {
-        if (id == R.id.btn_sleep_never) return 0;
+        if (id == R.id.btn_sleep_now) return JoyCon2BleController.DEEP_SLEEP_IMMEDIATE;
+        if (id == R.id.btn_sleep_never) return JoyCon2BleController.DEEP_SLEEP_NEVER;
         if (id == R.id.btn_sleep_3m) return 3;
         if (id == R.id.btn_sleep_5m) return 5;
         return 10;
