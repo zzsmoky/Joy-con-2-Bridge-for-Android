@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Joy-Con 2 Bridge</string>
+    <string name="nav_bridge">Bridge</string>
+    <string name="nav_tester">Tester</string>
+
+    <string name="action_rescan">Reconnect</string>
+    <string name="action_vibrate">Test Rumble</string>
+    <string name="action_exit">Exit Service</string>
+    <string name="action_grant_ble">Grant Bluetooth Permissions</string>
+    <string name="action_switch">Switch</string>
+    <string name="action_active">Active</string>
+
+    <string name="stage_active">BLE Bridge Active</string>
+    <string name="stage_connecting">Connecting to Shizuku…</string>
+    <string name="stage_shizuku_stopped">Start Shizuku First</string>
+    <string name="stage_permission">Shizuku Permission Required</string>
+    <string name="stage_error">Bridge Error</string>
+
+    <string name="side_left">Left Joy-Con 2</string>
+    <string name="side_right">Right Joy-Con 2</string>
+    <string name="state_connected">Connected</string>
+    <string name="state_disconnected">Disconnected</string>
+    <string name="state_scanning">Scanning</string>
+
+    <string name="section_mode">Virtual Gamepad Mode</string>
+    <string name="mode_combined_title">Combined Gamepad</string>
+    <string name="mode_combined_subtitle">One full dual-stick virtual gamepad</string>
+    <string name="mode_combined_desc">Merges Left and Right Switch 2 BLE input streams into a single standard dual-stick gamepad with BLE haptic rumble feedback.</string>
+    <string name="mode_dual_title">Dual Sideways</string>
+    <string name="mode_dual_subtitle">Two independent horizontal gamepads</string>
+    <string name="mode_dual_desc">Splits Left and Right controllers into two sideways gamepads with rotated sticks, remapped face buttons, and SL/SR shoulders.</string>
+
+    <string name="combined_swaps_title">Combined Mode Face-Button Swaps</string>
+    <string name="dual_swaps_title">Dual Sideways Face-Button Swaps</string>
+    <string name="swap_ab">Swap A / B</string>
+    <string name="swap_xy">Swap X / Y</string>
+    <string name="dual_left_swap_ab">Left Controller · Swap A / B</string>
+    <string name="dual_left_swap_xy">Left Controller · Swap X / Y</string>
+    <string name="dual_right_swap_ab">Right Controller · Swap A / B</string>
+    <string name="dual_right_swap_xy">Right Controller · Swap X / Y</string>
+
+    <string name="section_latency">Low-Latency &amp; Wireless Tuning</string>
+    <string name="deadzone_title">Stick Deadzone</string>
+    <string name="deadzone_desc" formatted="false">0% is recommended for Hall-effect sticks to avoid double-deadzone lag with in-game settings. Use 1%–2% if resting center drifts slightly.</string>
+    <string name="deadzone_0" formatted="false">0%</string>
+    <string name="deadzone_1" formatted="false">1%</string>
+    <string name="deadzone_2" formatted="false">2%</string>
+    <string name="deadzone_4" formatted="false">4%</string>
+    <string name="deadzone_6" formatted="false">6%</string>
+    <string name="deadzone_badge_zero" formatted="false">0% · Raw Zero-Deadzone</string>
+    <string name="deadzone_badge_format">%1$d%%</string>
+
+    <string name="env_battery_ok">Battery Optimization: Exempted (no background throttling)</string>
+    <string name="env_battery_warn">Battery Optimization: Restricted (may jitter in background games)</string>
+    <string name="env_battery_action">Exempt</string>
+    <string name="env_ble_scan_ok">Background BLE Scanning: Off (clean 2.4 GHz radio)</string>
+    <string name="env_ble_scan_warn">Background BLE Scanning: On (disable to reduce BLE jitter)</string>
+    <string name="env_ble_scan_unknown">Background BLE Scanning: Check Location settings</string>
+    <string name="env_ble_scan_action">Disable</string>
+    <string name="env_wifi_tip">Use 5 GHz / 6 GHz Wi-Fi and disconnect idle BLE earbuds to minimize 2.4 GHz radio coexistence jitter.</string>
+    <string name="action_open_wifi">Wi-Fi Settings</string>
+    <string name="action_open_bluetooth">Bluetooth Devices</string>
+
+    <string name="section_sleep_wake">Sleep &amp; BLE Wake Policy</string>
+    <string name="deep_sleep_title">Screen-Off Deep Sleep Timeout</string>
+    <string name="deep_sleep_desc">Switches links to LOW_POWER shallow sleep on screen-off (instant 67 Hz resume on screen-on), then disconnects after timeout so controllers power off.</string>
+    <string name="deep_sleep_3m">3 min</string>
+    <string name="deep_sleep_5m">5 min</string>
+    <string name="deep_sleep_10m">10 min</string>
+    <string name="deep_sleep_never">Never</string>
+    <string name="deep_sleep_badge_min">Disconnect after %1$d min</string>
+    <string name="deep_sleep_badge_never">Shallow sleep only</string>
+    <string name="switch_wake_screen">Wake screen on controller button / BLE wake ad</string>
+    <string name="switch_wake_beacon">Broadcast Switch 2 wake beacon on screen-on / reconnect</string>
+    <string name="action_wake_beacon_now">Broadcast Wake Beacon Now</string>
+    <string name="toast_wake_beacon_sent">Switch 2 wake beacon broadcast to offline controller(s)</string>
+    <string name="toast_advertise_permission_needed">Please grant Bluetooth Advertise permission first</string>
+
+    <string name="diagnostics_title">Diagnostics &amp; Live Logs</string>
+    <string name="diagnostics_meta_format">Shizuku UID %1$s · Classic HID Silencer %2$s · Virtual Reports %3$,d</string>
+    <string name="grab_active">Grabbed</string>
+    <string name="grab_idle">BLE Only</string>
+    <string name="no_logs">No logs yet</string>
+
+    <string name="tester_banner_hint">Press any button or move a stick to activate the built-in offline tester</string>
+    <string name="tester_mode_combined">Combined</string>
+    <string name="tester_mode_dual">Dual</string>
+
+    <string name="notification_channel_desc">Keeps Joy-Con 2 BLE low-latency bridge active in the background</string>
+    <string name="notif_action_combined">Combined</string>
+    <string name="notif_action_dual">Dual</string>
+    <string name="notif_action_exit">Exit</string>
+
+    <string name="toast_ble_permission_required">Please grant Bluetooth permissions to connect Switch 2 controllers</string>
+    <string name="toast_vibrate_sent">Rumble test pulse sent</string>
+    <string name="toast_vibrate_unavailable">Connect at least one controller before testing rumble</string>
+    <string name="toast_service_connecting">Connecting to bridge service…</string>
+</resources>

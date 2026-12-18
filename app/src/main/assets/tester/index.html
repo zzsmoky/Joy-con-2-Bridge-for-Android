@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<!--
+  Joy-Con 2 Bridge — Built-in Offline HTML5 Gamepad Tester
+  MIT License (c) 2026 SMOKY ZHANG
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Joy-Con 2 Gamepad Tester</title>
+<style>
+  :root {
+    --bg: #f6f8fc;
+    --card: #ffffff;
+    --card-2: #eef2f9;
+    --border: #d7dfec;
+    --text: #111827;
+    --muted: #5b657a;
+    --accent: #1d5fe0;
+    --accent-soft: rgba(29, 95, 224, 0.14);
+    --green: #0e9f55;
+    --green-soft: rgba(14, 159, 85, 0.16);
+    --left: #2563eb;
+    --right: #e11d48;
+    --trail: rgba(29, 95, 224, 0.45);
+    --ring: rgba(17, 24, 39, 0.14);
+  }
+  [data-theme="dark"] {
+    --bg: #0f131b;
+    --card: #171d28;
+    --card-2: #1f2735;
+    --border: #2c374b;
+    --text: #eef2f8;
+    --muted: #98a4bc;
+    --accent: #6ea8ff;
+    --accent-soft: rgba(110, 168, 255, 0.18);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.18);
+    --left: #60a5fa;
+    --right: #fb7185;
+    --trail: rgba(110, 168, 255, 0.55);
+    --ring: rgba(255, 255, 255, 0.16);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 12px 14px 28px;
+  }
+  .empty {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 36px 20px;
+    text-align: center;
+    margin-top: 12px;
+  }
+  .empty h2 { margin: 0 0 8px; font-size: 18px; }
+  .empty p { margin: 0; color: var(--muted); }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-bottom: 12px;
+  }
+  .tab {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pad-title {
+    font-size: 15px;
+    font-weight: 700;
+    word-break: break-word;
+  }
+  .pad-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .stat {
+    background: var(--card-2);
+    border-radius: 12px;
+    padding: 9px 10px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .stat-value {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .btn-ghost {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sticks-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stick-box {
+    background: var(--card-2);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stick-label {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .stick-label.left { color: var(--left); }
+  .stick-label.right { color: var(--right); }
+  canvas.stick-canvas {
+    width: 156px;
+    height: 156px;
+    display: block;
+  }
+  .stick-readout {
+    margin-top: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .triggers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .trigger {
+    background: var(--card-2);
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+  .trigger-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 25ms linear;
+  }
+  .buttons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .btn-cell {
+    background: var(--card-2);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+    transition: background 40ms linear, border-color 40ms linear, transform 40ms linear;
+  }
+  .btn-cell.pressed {
+    background: var(--green-soft);
+    border-color: var(--green);
+    transform: scale(0.97);
+  }
+  .btn-name {
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .btn-idx {
+    font-size: 10px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .rumble-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn-action {
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 1 1 110px;
+  }
+  .btn-action.primary {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .axes-raw {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="tabs" class="tabs"></div>
+  <div id="empty" class="empty">
+    <h2>Waiting for Gamepad Input</h2>
+    <p>Press any button or move a stick on your Joy-Con 2 controller to start live diagnostics.</p>
+  </div>
+  <div id="panel" style="display:none;">
+    <div class="card">
+      <div class="header-row">
+        <div>
+          <div id="padTitle" class="pad-title">—</div>
+          <div id="padMeta" class="pad-meta">—</div>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Web Poll Rate</div>
+          <div id="statHz" class="stat-value">0 Hz</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Avg Delta</div>
+          <div id="statAvg" class="stat-value">— ms</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Peak Delta</div>
+          <div id="statPeak" class="stat-value">— ms</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-bar">
+        <div class="section-title">Analog Sticks &amp; Circularity</div>
+        <button id="clearTrails" class="btn-ghost" type="button">Clear Trails</button>
+      </div>
+      <div class="sticks-grid">
+        <div class="stick-box">
+          <div class="stick-label left">Left Stick</div>
+          <canvas id="canvasLeft" class="stick-canvas" width="312" height="312"></canvas>
+          <div id="readoutLeft" class="stick-readout">X +0.000 · Y +0.000 · r 0.00</div>
+        </div>
+        <div class="stick-box">
+          <div class="stick-label right">Right Stick</div>
+          <canvas id="canvasRight" class="stick-canvas" width="312" height="312"></canvas>
+          <div id="readoutRight" class="stick-readout">X +0.000 · Y +0.000 · r 0.00</div>
+        </div>
+      </div>
+      <div class="triggers-grid">
+        <div class="trigger">
+          <div class="trigger-head"><span>L2 / ZL</span><span id="valL2">0%</span></div>
+          <div class="bar-track"><div id="barL2" class="bar-fill"></div></div>
+        </div>
+        <div class="trigger">
+          <div class="trigger-head"><span>R2 / ZR</span><span id="valR2">0%</span></div>
+          <div class="bar-track"><div id="barR2" class="bar-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-bar">
+        <div class="section-title">Buttons</div>
+      </div>
+      <div id="buttonsGrid" class="buttons-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-bar">
+        <div class="section-title">BLE Haptic Rumble Test</div>
+      </div>
+      <div class="rumble-row">
+        <button class="btn-action primary" type="button" data-rumble="click">Click (120 ms)</button>
+        <button class="btn-action primary" type="button" data-rumble="medium">Medium (300 ms)</button>
+        <button class="btn-action primary" type="button" data-rumble="strong">Strong (600 ms)</button>
+        <button class="btn-action" type="button" data-rumble="stop">Stop</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-bar">
+        <div class="section-title">Raw Axes</div>
+      </div>
+      <div id="axesRaw" class="axes-raw">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const BUTTON_NAMES = [
+    "A", "B", "X", "Y",
+    "L1", "R1", "L2", "R2",
+    "Select / -", "Start / +", "L3", "R3",
+    "D-Up", "D-Down", "D-Left", "D-Right",
+    "Home", "Capture / C"
+  ];
+
+  function applyTheme(isDark) {
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  }
+  window.setBridgeTheme = applyTheme;
+  const params = new URLSearchParams(window.location.search);
+  applyTheme(params.get("theme") === "dark");
+
+  const tabsEl = document.getElementById("tabs");
+  const emptyEl = document.getElementById("empty");
+  const panelEl = document.getElementById("panel");
+  const padTitleEl = document.getElementById("padTitle");
+  const padMetaEl = document.getElementById("padMeta");
+  const statHzEl = document.getElementById("statHz");
+  const statAvgEl = document.getElementById("statAvg");
+  const statPeakEl = document.getElementById("statPeak");
+  const readoutLeftEl = document.getElementById("readoutLeft");
+  const readoutRightEl = document.getElementById("readoutRight");
+  const valL2El = document.getElementById("valL2");
+  const valR2El = document.getElementById("valR2");
+  const barL2El = document.getElementById("barL2");
+  const barR2El = document.getElementById("barR2");
+  const buttonsGridEl = document.getElementById("buttonsGrid");
+  const axesRawEl = document.getElementById("axesRaw");
+  const canvasLeft = document.getElementById("canvasLeft");
+  const canvasRight = document.getElementById("canvasRight");
+  const ctxLeft = canvasLeft.getContext("2d");
+  const ctxRight = canvasRight.getContext("2d");
+
+  let selectedIndex = -1;
+  let lastTabsSignature = "";
+  let buttonCells = [];
+  const trails = new Map();
+  const timing = new Map();
+
+  function getTrail(index) {
+    let t = trails.get(index);
+    if (!t) {
+      t = { left: [], right: [] };
+      trails.set(index, t);
+    }
+    return t;
+  }
+
+  function getTiming(index) {
+    let m = timing.get(index);
+    if (!m) {
+      m = {
+        lastTs: 0,
+        windowStart: performance.now(),
+        count: 0,
+        sumMs: 0,
+        deltas: 0,
+        maxMs: 0,
+        hz: 0,
+        avgMs: 0,
+        peakMs: 0
+      };
+      timing.set(index, m);
+    }
+    return m;
+  }
+
+  document.getElementById("clearTrails").addEventListener("click", () => {
+    if (selectedIndex >= 0) {
+      trails.set(selectedIndex, { left: [], right: [] });
+    }
+  });
+
+  document.querySelectorAll("[data-rumble]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-rumble");
+      const idx = selectedIndex >= 0 ? selectedIndex : 0;
+      const bridge = window.JoyCon2TesterBridge;
+      if (mode === "stop") {
+        if (bridge && bridge.stopVibrate) bridge.stopVibrate(idx);
+        return;
+      }
+      const cfg = mode === "click"
+        ? { strong: 28000, weak: 28000, ms: 120 }
+        : mode === "strong"
+          ? { strong: 60000, weak: 60000, ms: 600 }
+          : { strong: 42000, weak: 42000, ms: 300 };
+      if (bridge && bridge.vibrate) {
+        bridge.vibrate(idx, cfg.strong, cfg.weak, cfg.ms);
+        return;
+      }
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = pads[idx];
+      if (gp && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+        gp.vibrationActuator.playEffect("dual-rumble", {
+          duration: cfg.ms,
+          strongMagnitude: cfg.strong / 65535,
+          weakMagnitude: cfg.weak / 65535
+        });
+      }
+    });
+  });
+
+  function ensureButtonCells(count) {
+    const target = Math.max(16, count);
+    if (buttonCells.length === target) return;
+    buttonsGridEl.innerHTML = "";
+    buttonCells = [];
+    for (let i = 0; i < target; i++) {
+      const cell = document.createElement("div");
+      cell.className = "btn-cell";
+      const label = BUTTON_NAMES[i] || ("B" + i);
+      cell.innerHTML = '<div class="btn-name">' + label + '</div><div class="btn-idx">#' + i + "</div>";
+      buttonsGridEl.appendChild(cell);
+      buttonCells.push(cell);
+    }
+  }
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function drawStick(ctx, x, y, points, accentColor) {
+    const w = ctx.canvas.width;
+    const h = ctx.canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = w * 0.41;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer circle & crosshair
+    ctx.strokeStyle = cssVar("--ring");
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - radius, cy);
+    ctx.lineTo(cx + radius, cy);
+    ctx.moveTo(cx, cy - radius);
+    ctx.lineTo(cx, cy + radius);
+    ctx.stroke();
+
+    // Circularity trail points
+    if (points.length > 0) {
+      ctx.fillStyle = cssVar("--trail");
+      for (let i = 0; i < points.length; i++) {
+        const px = cx + points[i][0] * radius;
+        const py = cy + points[i][1] * radius;
+        ctx.fillRect(px - 2, py - 2, 4, 4);
+      }
+    }
+
+    // Current stick vector & dot
+    const sx = cx + x * radius;
+    const sy = cy + y * radius;
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(sx, sy);
+    ctx.stroke();
+
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function recordTrail(list, x, y) {
+    const r = Math.hypot(x, y);
+    if (r < 0.08) return;
+    const prev = list.length ? list[list.length - 1] : null;
+    if (!prev || Math.hypot(prev[0] - x, prev[1] - y) > 0.025) {
+      list.push([x, y]);
+      if (list.length > 420) list.shift();
+    }
+  }
+
+  function fmtSigned(v) {
+    const n = Number.isFinite(v) ? v : 0;
+    return (n >= 0 ? "+" : "") + n.toFixed(3);
+  }
+
+  function updateTabs(activePads) {
+    const sig = activePads.map((p) => p.index + ":" + p.id).join("|") + "@" + selectedIndex;
+    if (sig === lastTabsSignature) return;
+    lastTabsSignature = sig;
+    tabsEl.innerHTML = "";
+    if (activePads.length <= 1) return;
+    activePads.forEach((pad) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tab" + (pad.index === selectedIndex ? " active" : "");
+      btn.textContent = "Pad #" + (pad.index + 1) + " · " + pad.id.slice(0, 24);
+      btn.addEventListener("click", () => {
+        selectedIndex = pad.index;
+        lastTabsSignature = "";
+      });
+      tabsEl.appendChild(btn);
+    });
+  }
+
+  function tick(now) {
+    const raw = navigator.getGamepads ? navigator.getGamepads() : [];
+    const activePads = [];
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] && raw[i].connected) activePads.push(raw[i]);
+    }
+
+    if (activePads.length === 0) {
+      emptyEl.style.display = "";
+      panelEl.style.display = "none";
+      tabsEl.innerHTML = "";
+      lastTabsSignature = "";
+      selectedIndex = -1;
+      requestAnimationFrame(tick);
+      return;
+    }
+
+    if (!activePads.some((p) => p.index === selectedIndex)) {
+      selectedIndex = activePads[0].index;
+    }
+    updateTabs(activePads);
+
+    const gp = activePads.find((p) => p.index === selectedIndex) || activePads[0];
+    emptyEl.style.display = "none";
+    panelEl.style.display = "";
+
+    padTitleEl.textContent = gp.id;
+    padMetaEl.textContent =
+      "Slot #" + gp.index +
+      " · Mapping: " + (gp.mapping || "raw") +
+      " · " + gp.buttons.length + " buttons · " + gp.axes.length + " axes";
+
+    // Measure input update rate from gamepad.timestamp changes
+    const m = getTiming(gp.index);
+    if (gp.timestamp && gp.timestamp !== m.lastTs) {
+      if (m.lastTs > 0) {
+        const dt = gp.timestamp - m.lastTs;
+        if (dt > 0.5 && dt < 500) {
+          m.sumMs += dt;
+          m.deltas++;
+          if (dt > m.maxMs) m.maxMs = dt;
+        }
+      }
+      m.lastTs = gp.timestamp;
+      m.count++;
+    }
+    const elapsed = now - m.windowStart;
+    if (elapsed >= 1000) {
+      m.hz = (m.count * 1000) / elapsed;
+      m.avgMs = m.deltas > 0 ? m.sumMs / m.deltas : 0;
+      m.peakMs = m.maxMs;
+      m.windowStart = now;
+      m.count = 0;
+      m.sumMs = 0;
+      m.deltas = 0;
+      m.maxMs = 0;
+    }
+    statHzEl.textContent = m.hz.toFixed(0) + " Hz";
+    statAvgEl.textContent = m.avgMs > 0 ? m.avgMs.toFixed(1) + " ms" : "— ms";
+    statPeakEl.textContent = m.peakMs > 0 ? m.peakMs.toFixed(1) + " ms" : "— ms";
+
+    const lx = gp.axes[0] || 0;
+    const ly = gp.axes[1] || 0;
+    const rx = gp.axes[2] || 0;
+    const ry = gp.axes[3] || 0;
+    const t = getTrail(gp.index);
+    recordTrail(t.left, lx, ly);
+    recordTrail(t.right, rx, ry);
+
+    drawStick(ctxLeft, lx, ly, t.left, cssVar("--left"));
+    drawStick(ctxRight, rx, ry, t.right, cssVar("--right"));
+    readoutLeftEl.textContent =
+      "X " + fmtSigned(lx) + " · Y " + fmtSigned(ly) + " · r " + Math.hypot(lx, ly).toFixed(2);
+    readoutRightEl.textContent =
+      "X " + fmtSigned(rx) + " · Y " + fmtSigned(ry) + " · r " + Math.hypot(rx, ry).toFixed(2);
+
+    const l2 = gp.buttons[6] ? gp.buttons[6].value : 0;
+    const r2 = gp.buttons[7] ? gp.buttons[7].value : 0;
+    valL2El.textContent = Math.round(l2 * 100) + "%";
+    valR2El.textContent = Math.round(r2 * 100) + "%";
+    barL2El.style.width = Math.round(l2 * 100) + "%";
+    barR2El.style.width = Math.round(r2 * 100) + "%";
+
+    ensureButtonCells(gp.buttons.length);
+    for (let i = 0; i < buttonCells.length; i++) {
+      const pressed = gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5);
+      buttonCells[i].classList.toggle("pressed", !!pressed);
+    }
+
+    axesRawEl.textContent = gp.axes
+      .map((v, i) => "A" + i + "=" + fmtSigned(v))
+      .join("   ");
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

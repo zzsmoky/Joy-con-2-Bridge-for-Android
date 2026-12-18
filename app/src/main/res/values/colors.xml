@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="seed_primary">#1D5FE0</color>
+    <color name="status_connected">#0E9F55</color>
+    <color name="status_scanning">#D97706</color>
+    <color name="status_offline">#71717A</color>
+    <color name="status_error">#DC2626</color>
+    <color name="side_left_accent">#2563EB</color>
+    <color name="side_right_accent">#E11D48</color>
+    <color name="notif_pill_bg">#1A000000</color>
+    <color name="notif_pill_active_bg">#240E9F55</color>
+    <color name="notif_pill_active_text">#0A7D42</color>
+    <color name="notif_exit_bg">#22DC2626</color>
+    <color name="notif_exit_text">#DC2626</color>
+    <color name="launcher_bg">#111827</color>
+</resources>

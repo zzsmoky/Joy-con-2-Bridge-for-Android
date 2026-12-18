@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="2dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/notif_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/mode_combined_title"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/notif_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/stage_active"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/notif_btn_combined"
+        android:layout_width="wrap_content"
+        android:layout_height="30dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/notification_pill_bg"
+        android:gravity="center"
+        android:minWidth="52dp"
+        android:paddingHorizontal="10dp"
+        android:text="@string/notif_action_combined"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/notif_btn_dual"
+        android:layout_width="wrap_content"
+        android:layout_height="30dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/notification_pill_bg"
+        android:gravity="center"
+        android:minWidth="58dp"
+        android:paddingHorizontal="10dp"
+        android:text="@string/notif_action_dual"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/notif_btn_exit"
+        android:layout_width="wrap_content"
+        android:layout_height="30dp"
+        android:background="@drawable/notification_pill_exit_bg"
+        android:gravity="center"
+        android:minWidth="48dp"
+        android:paddingHorizontal="10dp"
+        android:text="@string/notif_action_exit"
+        android:textColor="@color/notif_exit_text"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+</LinearLayout>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left Joy-Con silhouette -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M36,28h9c1.1,0 2,0.9 2,2v48c0,1.1 -0.9,2 -2,2h-9c-7.73,0 -14,-6.27 -14,-14V42C22,34.27 28.27,28 36,28z" />
+    <!-- Left stick -->
+    <path
+        android:fillColor="#EFF6FF"
+        android:pathData="M34.5,40a5.5,5.5 0,1 0,0.01 0z" />
+    <!-- Left dpad dots -->
+    <path
+        android:fillColor="#DBEAFE"
+        android:pathData="M34.5,56.5a2.2,2.2 0,1 0,0.01 0zM34.5,67.5a2.2,2.2 0,1 0,0.01 0zM29,62a2.2,2.2 0,1 0,0.01 0zM40,62a2.2,2.2 0,1 0,0.01 0z" />
+    <!-- Right Joy-Con silhouette -->
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M63,28h9c7.73,0 14,6.27 14,14v24c0,7.73 -6.27,14 -14,14h-9c-1.1,0 -2,-0.9 -2,-2V30C61,28.9 61.9,28 63,28z" />
+    <!-- Right stick -->
+    <path
+        android:fillColor="#FFF1F2"
+        android:pathData="M73.5,60a5.5,5.5 0,1 0,0.01 0z" />
+    <!-- Right face buttons -->
+    <path
+        android:fillColor="#FFE4E6"
+        android:pathData="M73.5,38.5a2.2,2.2 0,1 0,0.01 0zM73.5,49.5a2.2,2.2 0,1 0,0.01 0zM68,44a2.2,2.2 0,1 0,0.01 0zM79,44a2.2,2.2 0,1 0,0.01 0z" />
+    <!-- Center BLE bolt bridge -->
+    <path
+        android:fillColor="#3DFF8B"
+        android:pathData="M55,44l-5,10h4l-2,10l7,-11h-4z" />
+</vector>

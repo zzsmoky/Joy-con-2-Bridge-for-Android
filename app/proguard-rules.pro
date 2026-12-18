@@ -1,0 +1,3 @@
+-keep class dev.joycon2.bridge.uinput.ShizukuUinputService { *; }
+-keep class dev.joycon2.bridge.uinput.IUinputBridgeService** { *; }
+-keep class dev.joycon2.bridge.uinput.IRumbleCallback** { *; }

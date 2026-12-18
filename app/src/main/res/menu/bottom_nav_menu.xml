@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_bridge"
+        android:icon="@drawable/ic_bridge"
+        android:title="@string/nav_bridge" />
+    <item
+        android:id="@+id/nav_tester"
+        android:icon="@drawable/ic_tester"
+        android:title="@string/nav_tester" />
+</menu>
