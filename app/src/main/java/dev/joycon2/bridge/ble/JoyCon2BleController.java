@@ -290,8 +290,11 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
             boolean dualRightSwapXY,
             int stickDeadzonePercent
     ) {
+        boolean modeChanged;
         synchronized (stateLock) {
-            this.mode = mode == null ? BridgeMode.COMBINED : mode;
+            BridgeMode targetMode = mode == null ? BridgeMode.COMBINED : mode;
+            modeChanged = this.mode != targetMode;
+            this.mode = targetMode;
             this.swapAB = swapAB;
             this.swapXY = swapXY;
             this.dualLeftSwapAB = dualLeftSwapAB;
@@ -302,6 +305,9 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
             if (running) {
                 pushCurrentStateLocked(0);
             }
+        }
+        if (modeChanged && running) {
+            controlHandler.post(this::syncPlayerLeds);
         }
     }
 
@@ -365,6 +371,7 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 controlHandler.postDelayed(bondedFallbackTask, WAKE_FALLBACK_PROBE_DELAY_MS);
             }
             emitStatus();
+            syncPlayerLeds();
         });
     }
 
@@ -502,7 +509,24 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 controlHandler.postDelayed(resumeScanTask, 200L);
             }
             emitStatus();
+            syncPlayerLeds();
         });
+    }
+
+    private void syncPlayerLeds() {
+        boolean dual = mode == BridgeMode.DUAL;
+        JoyCon2GattSession left;
+        JoyCon2GattSession right;
+        synchronized (stateLock) {
+            left = leftSession;
+            right = rightSession;
+        }
+        if (left != null) {
+            left.setPlayerLed(Switch2Protocol.playerLedMaskFor(Switch2Protocol.SIDE_LEFT, dual));
+        }
+        if (right != null) {
+            right.setPlayerLed(Switch2Protocol.playerLedMaskFor(Switch2Protocol.SIDE_RIGHT, dual));
+        }
     }
 
     private void cancelLinkTuning() {
@@ -669,6 +693,8 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
             if (detectedSide == Switch2Protocol.SIDE_LEFT) {
                 leftConfirmed = true;
                 session.setSide(Switch2Protocol.SIDE_LEFT);
+                session.setPlayerLed(Switch2Protocol.playerLedMaskFor(
+                        Switch2Protocol.SIDE_LEFT, mode == BridgeMode.DUAL));
                 rememberMac(KEY_LEFT_MAC, session.address());
                 return Switch2Protocol.SIDE_LEFT;
             }
@@ -679,6 +705,8 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 leftConfirmed = false;
                 leftFrame.reset();
                 session.setSide(Switch2Protocol.SIDE_RIGHT);
+                session.setPlayerLed(Switch2Protocol.playerLedMaskFor(
+                        Switch2Protocol.SIDE_RIGHT, mode == BridgeMode.DUAL));
                 rememberMac(KEY_RIGHT_MAC, session.address());
                 return Switch2Protocol.SIDE_RIGHT;
             }
@@ -688,6 +716,8 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
             if (detectedSide == Switch2Protocol.SIDE_RIGHT) {
                 rightConfirmed = true;
                 session.setSide(Switch2Protocol.SIDE_RIGHT);
+                session.setPlayerLed(Switch2Protocol.playerLedMaskFor(
+                        Switch2Protocol.SIDE_RIGHT, mode == BridgeMode.DUAL));
                 rememberMac(KEY_RIGHT_MAC, session.address());
                 return Switch2Protocol.SIDE_RIGHT;
             }
@@ -698,6 +728,8 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 rightConfirmed = false;
                 rightFrame.reset();
                 session.setSide(Switch2Protocol.SIDE_LEFT);
+                session.setPlayerLed(Switch2Protocol.playerLedMaskFor(
+                        Switch2Protocol.SIDE_LEFT, mode == BridgeMode.DUAL));
                 rememberMac(KEY_LEFT_MAC, session.address());
                 return Switch2Protocol.SIDE_LEFT;
             }
@@ -1420,6 +1452,8 @@ public final class JoyCon2BleController implements JoyCon2GattSession.Listener {
                 return;
             }
         }
+        session.setPlayerLed(Switch2Protocol.playerLedMaskFor(
+                session.side(), mode == BridgeMode.DUAL));
         lastAttemptMs.put(addr, now);
         // Pause scan briefly during connectGatt so the LE initiator does not collide with scanning.
         boolean wasScanning = scanning;

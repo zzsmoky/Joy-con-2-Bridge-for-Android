@@ -157,13 +157,24 @@ public final class Switch2ProtocolTest {
 
     @Test
     public void switch2InitAndVibrationCommandsMatchOfficialHeader() {
-        byte[] led = Switch2Protocol.buildSetPlayerLed(0x01);
+        byte[] led = Switch2Protocol.buildSetPlayerLed(Switch2Protocol.PLAYER_LED_1);
         assertEquals(16, led.length);
         assertEquals(0x09, led[0] & 0xFF);
         assertEquals(0x91, led[1] & 0xFF);
         assertEquals(0x01, led[2] & 0xFF);
         assertEquals(0x07, led[3] & 0xFF);
         assertEquals(0x01, led[8] & 0xFF);
+
+        assertEquals(Switch2Protocol.PLAYER_LED_1,
+                Switch2Protocol.playerLedMaskFor(Switch2Protocol.SIDE_LEFT, false));
+        assertEquals(Switch2Protocol.PLAYER_LED_1,
+                Switch2Protocol.playerLedMaskFor(Switch2Protocol.SIDE_RIGHT, false));
+        assertEquals(Switch2Protocol.PLAYER_LED_1,
+                Switch2Protocol.playerLedMaskFor(Switch2Protocol.SIDE_LEFT, true));
+        assertEquals(Switch2Protocol.PLAYER_LED_2,
+                Switch2Protocol.playerLedMaskFor(Switch2Protocol.SIDE_RIGHT, true));
+        byte[] led2p = Switch2Protocol.buildSetPlayerLed(Switch2Protocol.PLAYER_LED_2);
+        assertEquals(0x03, led2p[8] & 0xFF);
 
         byte[] feat = Switch2Protocol.buildEnableFeatures(Switch2Protocol.FEATURE_MASK_LOW_LATENCY);
         assertEquals(12, feat.length);

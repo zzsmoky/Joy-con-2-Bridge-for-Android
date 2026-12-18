@@ -99,6 +99,10 @@ public final class Switch2Protocol {
     public static final int FEATURE_MASK_LOW_LATENCY =
             FEATURE_BUTTONS | FEATURE_STICKS | FEATURE_RUMBLE;
 
+    // Player LED bitmasks for Command 0x09 Subcommand 0x07 (4 horizontal LEDs).
+    public static final int PLAYER_LED_1 = 0x01; // [1 0 0 0] Player 1
+    public static final int PLAYER_LED_2 = 0x03; // [1 1 0 0] Player 2
+
     // Vibration sample IDs for Command 0x0A Subcommand 0x02.
     public static final int VIB_SAMPLE_STOP = 0x00;
     public static final int VIB_SAMPLE_LOW_BUZZ = 0x01;
@@ -227,6 +231,11 @@ public final class Switch2Protocol {
     /** Command {@code 0x07 0x01}: first handshake command sent during official Switch 2 init. */
     public static byte[] buildInitHandshake() {
         return new byte[]{0x07, (byte) 0x91, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00};
+    }
+
+    /** Returns the Nintendo Switch 2 player LED bitmask: 1P (0x01) in Combined, 1P/2P (0x01/0x03) in Dual. */
+    public static int playerLedMaskFor(int side, boolean dualMode) {
+        return (dualMode && side == SIDE_RIGHT) ? PLAYER_LED_2 : PLAYER_LED_1;
     }
 
     /** Command {@code 0x09 0x07}: sets solid player LED bitmask (prevents pairing sleep timeout). */

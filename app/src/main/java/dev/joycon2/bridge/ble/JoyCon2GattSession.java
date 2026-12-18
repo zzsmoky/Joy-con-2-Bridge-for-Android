@@ -106,8 +106,12 @@ public final class JoyCon2GattSession {
     private volatile boolean lowPowerSleeping;
     private volatile int activeTxPhy = BluetoothDevice.PHY_LE_1M;
     private volatile int activeRxPhy = BluetoothDevice.PHY_LE_1M;
+    private volatile int desiredLedMask = Switch2Protocol.PLAYER_LED_1;
+    private int appliedLedMask = -1;
 
     private boolean writeInFlight;
+    private byte[] pendingCommand;
+    private BluetoothGattCharacteristic pendingCommandChar;
     private byte[] pendingRumble;
     private BluetoothGattCharacteristic pendingRumbleChar;
 
@@ -321,6 +325,23 @@ public final class JoyCon2GattSession {
         }
     }
 
+    public void setPlayerLed(int ledMask) {
+        int normalized = ledMask & 0x0F;
+        desiredLedMask = normalized;
+        if (closed.get() || !ready || writeChar == null) {
+            return;
+        }
+        synchronized (writeLock) {
+            if (appliedLedMask == normalized) {
+                return;
+            }
+            appliedLedMask = normalized;
+            Log.i(TAG, "Setting Switch 2 player LED 0x" + Integer.toHexString(normalized)
+                    + " (" + label() + ")");
+            sendCommandPayloadLocked(writeChar, Switch2Protocol.buildSetPlayerLed(normalized));
+        }
+    }
+
     public void sendVibrate(int leftPercent, int rightPercent) {
         if (closed.get() || !ready || writeChar == null) {
             return;
@@ -332,6 +353,18 @@ public final class JoyCon2GattSession {
                         ? Switch2Protocol.VIB_SAMPLE_LOW_BUZZ
                         : Switch2Protocol.VIB_SAMPLE_STRONG_CLICK);
         sendRumblePayload(writeChar, Switch2Protocol.buildPlayVibrationSample(sampleId));
+    }
+
+    private void sendCommandPayloadLocked(BluetoothGattCharacteristic target, byte[] payload) {
+        if (closed.get() || gatt == null || target == null) {
+            return;
+        }
+        if (writeInFlight) {
+            pendingCommandChar = target;
+            pendingCommand = payload;
+            return;
+        }
+        writePayloadLocked(target, payload, true);
     }
 
     private void sendRumblePayload(BluetoothGattCharacteristic target, byte[] payload) {
@@ -415,11 +448,19 @@ public final class JoyCon2GattSession {
         synchronized (writeLock) {
             writeInFlight = false;
             if (closed.get() || gatt == null) {
+                pendingCommand = null;
+                pendingCommandChar = null;
                 pendingRumble = null;
                 pendingRumbleChar = null;
                 return;
             }
-            if (pendingRumble != null && pendingRumbleChar != null) {
+            if (pendingCommand != null && pendingCommandChar != null) {
+                byte[] next = pendingCommand;
+                BluetoothGattCharacteristic nextChar = pendingCommandChar;
+                pendingCommand = null;
+                pendingCommandChar = null;
+                writePayloadLocked(nextChar, next, true);
+            } else if (pendingRumble != null && pendingRumbleChar != null) {
                 byte[] next = pendingRumble;
                 BluetoothGattCharacteristic nextChar = pendingRumbleChar;
                 pendingRumble = null;
@@ -782,11 +823,13 @@ public final class JoyCon2GattSession {
             }
 
             // Build official Switch 2 initialization command queue.
+            int initialLedMask = desiredLedMask;
+            appliedLedMask = initialLedMask;
             initCommands.clear();
             initCommands.addLast(Switch2Protocol.buildInitHandshake());
             initCommands.addLast(Switch2Protocol.buildPlayVibrationSample(
                     Switch2Protocol.VIB_SAMPLE_CONNECT_CLICK));
-            initCommands.addLast(Switch2Protocol.buildSetPlayerLed(0x01));
+            initCommands.addLast(Switch2Protocol.buildSetPlayerLed(initialLedMask));
             initCommands.addLast(Switch2Protocol.buildSetFeatureMask(
                     Switch2Protocol.FEATURE_MASK_LOW_LATENCY));
             initCommands.addLast(Switch2Protocol.buildEnableFeatures(
@@ -943,6 +986,9 @@ public final class JoyCon2GattSession {
                 drainPendingWrites();
                 String inTag = inputChar == null ? "?" : shortUuid(inputChar.getUuid());
                 markSessionReady("Switch 2 BLE stream ready (" + inTag + "): " + label());
+                if (desiredLedMask != appliedLedMask) {
+                    setPlayerLed(desiredLedMask);
+                }
             }
             default -> {
             }
