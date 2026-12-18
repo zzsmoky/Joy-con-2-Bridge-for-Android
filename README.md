@@ -85,7 +85,7 @@ libjoycon2_uinput.so ──► /dev/uinput (virtual gamepad + FF_RUMBLE feedback
 ## Building from Source
 
 ### Prerequisites
-- JDK 17
+- JDK 21
 - Android SDK (`platforms;android-36`, `build-tools;36.0.0`)
 - Android NDK (`ndk;21.4.7075529` or any installed NDK with Clang)
 - Gradle 9.5+
