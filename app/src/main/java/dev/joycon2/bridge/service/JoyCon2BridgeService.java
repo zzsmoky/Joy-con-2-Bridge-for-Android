@@ -376,6 +376,12 @@ public final class JoyCon2BridgeService extends Service
         }
     }
 
+    public void retryShizukuIfNeeded() {
+        if (uinputClient != null && stage != BridgeStage.ACTIVE) {
+            uinputClient.retry();
+        }
+    }
+
     public void retryAll() {
         ensureForeground();
         if (uinputClient != null) {

@@ -9,8 +9,16 @@
     <string name="action_exit">退出服务</string>
     <string name="action_language">语言</string>
     <string name="action_grant_ble">授予蓝牙权限</string>
+    <string name="action_open_shizuku">前往 Shizuku</string>
+    <string name="action_get_shizuku">下载 Shizuku</string>
+    <string name="action_later">稍后</string>
     <string name="action_switch">切换</string>
     <string name="action_active">当前模式</string>
+
+    <string name="shizuku_dialog_title">Shizuku 未启动</string>
+    <string name="shizuku_dialog_message">Joy-Con 2 转接桥需要通过 Shizuku 创建虚拟 /dev/uinput 手柄（免 Root）。请先前往 Shizuku 启动服务后再返回本应用。</string>
+    <string name="shizuku_dialog_message_not_installed">未检测到 Shizuku 应用。请先安装并启动 Shizuku，以便 Joy-Con 2 转接桥免 Root 创建虚拟 /dev/uinput 手柄。</string>
+    <string name="toast_shizuku_open_failed">无法打开 Shizuku</string>
 
     <string name="lang_dialog_title">界面语言</string>
     <string name="lang_system">跟随系统</string>

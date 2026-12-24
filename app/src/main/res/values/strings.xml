@@ -9,8 +9,16 @@
     <string name="action_exit">Exit Service</string>
     <string name="action_language">Language</string>
     <string name="action_grant_ble">Grant Bluetooth Permissions</string>
+    <string name="action_open_shizuku">Open Shizuku</string>
+    <string name="action_get_shizuku">Get Shizuku</string>
+    <string name="action_later">Later</string>
     <string name="action_switch">Switch</string>
     <string name="action_active">Active</string>
+
+    <string name="shizuku_dialog_title">Shizuku Is Not Running</string>
+    <string name="shizuku_dialog_message">Joy-Con 2 Bridge requires Shizuku to create virtual /dev/uinput gamepads without root. Open Shizuku and start the service first.</string>
+    <string name="shizuku_dialog_message_not_installed">Shizuku is not installed on this device. Install and start Shizuku so Joy-Con 2 Bridge can create virtual /dev/uinput gamepads without root.</string>
+    <string name="toast_shizuku_open_failed">Unable to open Shizuku</string>
 
     <string name="lang_dialog_title">App Language</string>
     <string name="lang_system">Follow System</string>

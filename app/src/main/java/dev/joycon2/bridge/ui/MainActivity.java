@@ -35,6 +35,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
@@ -74,6 +75,8 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
     private static final int REQUEST_PERMISSIONS = 8301;
     private static final int MENU_LANGUAGE_ID = 101;
     private static final int MENU_EXIT_ID = 102;
+    private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
+    private static final String SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/";
     private static final String TESTER_HOST = "tester.local";
     private static final String TESTER_URL = "https://" + TESTER_HOST + "/index.html";
 
@@ -82,6 +85,8 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
     private boolean visible;
     private boolean renderingUi;
     private boolean testerLoaded;
+    private boolean shizukuPromptShown;
+    private AlertDialog shizukuDialog;
 
     private View bridgeTab;
     private View testerTab;
@@ -98,6 +103,7 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
     private TextView rightMetrics;
     private MaterialButton rescanButton;
     private MaterialButton vibrateButton;
+    private MaterialButton openShizukuButton;
     private MaterialButton grantBleButton;
 
     private MaterialCardView combinedCard;
@@ -188,6 +194,9 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
     protected void onResume() {
         super.onResume();
         refreshEnvironmentHealth();
+        if (bridgeService != null) {
+            bridgeService.retryShizukuIfNeeded();
+        }
     }
 
     @Override
@@ -206,6 +215,7 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
 
     @Override
     protected void onDestroy() {
+        dismissShizukuPrompt();
         if (bridgeService != null) {
             bridgeService.clearListener(this);
         }
@@ -287,6 +297,19 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
         tintDot(rightDot, state.rightConnected(), state.bleScanning());
         leftMetrics.setText(state.leftStatus());
         rightMetrics.setText(state.rightStatus());
+        boolean shizukuStopped = state.stage() == BridgeStage.SHIZUKU_STOPPED;
+        openShizukuButton.setVisibility(shizukuStopped ? View.VISIBLE : View.GONE);
+        if (shizukuStopped) {
+            openShizukuButton.setText(isShizukuInstalled()
+                    ? R.string.action_open_shizuku
+                    : R.string.action_get_shizuku);
+            maybeShowShizukuPrompt();
+        } else {
+            dismissShizukuPrompt();
+            if (state.stage() == BridgeStage.ACTIVE) {
+                shizukuPromptShown = false;
+            }
+        }
         grantBleButton.setVisibility(state.blePermissionGranted() ? View.GONE : View.VISIBLE);
 
         boolean combined = state.mode() == BridgeMode.COMBINED;
@@ -357,6 +380,7 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
         rightMetrics = findViewById(R.id.right_metrics);
         rescanButton = findViewById(R.id.btn_rescan);
         vibrateButton = findViewById(R.id.btn_vibrate);
+        openShizukuButton = findViewById(R.id.btn_open_shizuku);
         grantBleButton = findViewById(R.id.btn_grant_ble);
 
         combinedCard = findViewById(R.id.card_mode_combined);
@@ -414,6 +438,60 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
         });
     }
 
+    private boolean isShizukuInstalled() {
+        return getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE) != null;
+    }
+
+    private void maybeShowShizukuPrompt() {
+        if (!visible || isFinishing() || isDestroyed() || shizukuPromptShown) {
+            return;
+        }
+        if (shizukuDialog != null && shizukuDialog.isShowing()) {
+            return;
+        }
+        shizukuPromptShown = true;
+        boolean installed = isShizukuInstalled();
+        shizukuDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.shizuku_dialog_title)
+                .setMessage(installed
+                        ? R.string.shizuku_dialog_message
+                        : R.string.shizuku_dialog_message_not_installed)
+                .setPositiveButton(
+                        installed ? R.string.action_open_shizuku : R.string.action_get_shizuku,
+                        (dialog, which) -> openShizukuApp()
+                )
+                .setNegativeButton(R.string.action_later, null)
+                .show();
+    }
+
+    private void dismissShizukuPrompt() {
+        if (shizukuDialog != null) {
+            if (shizukuDialog.isShowing()) {
+                shizukuDialog.dismiss();
+            }
+            shizukuDialog = null;
+        }
+    }
+
+    private void openShizukuApp() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE);
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(launch);
+                return;
+            } catch (RuntimeException ignored) {
+            }
+        }
+        try {
+            Intent download = new Intent(Intent.ACTION_VIEW, Uri.parse(SHIZUKU_DOWNLOAD_URL))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(download);
+        } catch (RuntimeException ignored) {
+            Toast.makeText(this, R.string.toast_shizuku_open_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void showLanguageDialog() {
         String[] labels = new String[]{
                 getString(R.string.lang_system),
@@ -458,6 +536,7 @@ public final class MainActivity extends AppCompatActivity implements JoyCon2Brid
                     Toast.LENGTH_SHORT
             ).show();
         });
+        openShizukuButton.setOnClickListener(v -> openShizukuApp());
         grantBleButton.setOnClickListener(v -> requestMissingRuntimePermissions());
 
         combinedModeButton.setOnClickListener(v -> switchMode(BridgeMode.COMBINED));
